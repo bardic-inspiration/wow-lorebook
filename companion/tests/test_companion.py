@@ -330,13 +330,14 @@ def test_controller_caches_by_prompt(qapp, db_path, tmp_path):
 
 
 def test_controller_trims_cut_off_reply(qapp, db_path, tmp_path):
-    with MockLLM("The lake is calm. Smoke rises over the hills to the north and east beyond") as m:
+    with MockLLM("The lake is calm and the town is quiet tonight. Smoke rises beyond") as m:
         ctl = _controller(db_path, tmp_path, m.url)
         got = []
         ctl.narration_finished.connect(got.append)
         ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
         assert wait_for(qapp, lambda: got)
-        assert got == ["The lake is calm."] and ctl.overlay.body.toPlainText() == "The lake is calm."
+        want = "The lake is calm and the town is quiet tonight."
+        assert got == [want] and ctl.overlay.body.toPlainText() == want
 
 
 def test_controller_prewarms_new_subzone(qapp, db_path, tmp_path):
