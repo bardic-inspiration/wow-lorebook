@@ -100,6 +100,28 @@ def test_stream_records_server_timings():
         assert c.last_stats["timings"]["predicted_n"] == 3
 
 
+def test_client_turns_thinking_off_and_keeps_the_reply_budget():
+    with MockLLM("one two three") as m:
+        old_config = ChatClient(cfgmod.Endpoint(m.url, max_tokens=400))  # an old config.toml
+        old_config.complete([{"role": "user", "content": "hi"}], max_tokens=100)
+        ChatClient(cfgmod.Endpoint(m.url, max_tokens=50)).complete([{"role": "user", "content": "hi"}], max_tokens=100)
+        assert [r["max_tokens"] for r in m.requests] == [100, 50]
+        assert m.requests[0]["chat_template_kwargs"] == {"enable_thinking": False}
+
+
+def test_thinking_off_through_the_template_gives_the_answer():
+    with MockLLM("The lake is calm.", thinking=50) as m:
+        assert ChatClient(cfgmod.Endpoint(m.url)).complete([{"role": "user", "content": "hi"}]) == "The lake is calm."
+
+
+def test_model_that_thinks_anyway_fails_at_once():
+    with MockLLM("The lake is calm.", thinking=50, delay=0.05, honor_kwargs=False) as m:
+        t0 = time.perf_counter()
+        with pytest.raises(LLMError, match="--reasoning off"):
+            ChatClient(cfgmod.Endpoint(m.url)).complete([{"role": "user", "content": "hi"}])
+        assert time.perf_counter() - t0 < 1.0  # stopped at the first thinking token, not after 50
+
+
 # ---- prompts ------------------------------------------------------------------------------------
 def test_resolve_place(db_path):
     db = LoreDB(db_path)
@@ -156,7 +178,7 @@ def test_npc_prompt_and_hidden_target(db_path):
     assert '- The player is on "Blackrock Menace"' in text and "(they hand it in to you)" in text
     assert '- You can give the quest "Wayward Weapons": Slay a Blackrock Outrunner' in text
     assert "Player: Hello\nYou: Well met, citizen." in text
-    assert "The player says: Any news?" in text and text.endswith("2 or 3 short sentences.")
+    assert "The player says: Any news?" in text and text.endswith("2 or 3 short sentences (under 60 words).")
     assert "Speak as the named character" in p.messages[0]["content"]
     assert p.sources == ["https://example.test/Marris"]
     hidden = cb.npc(replace(st, flags=Flag.TARGET_HIDDEN, npc_id=0))
@@ -314,6 +336,28 @@ def test_controller_reports_unreachable_model(qapp, db_path, tmp_path):
     assert ctl.overlay.body.toPlainText().startswith("• A lakeside town of the test.")
     assert "The narrator is silent" in ctl.overlay.footer.text()
     assert ctl.history[0]["text"].startswith("• A lakeside town")
+
+
+def test_controller_keeps_prompt_budget_under_old_config(qapp, db_path, tmp_path):
+    with MockLLM("Red roofs and a calm lake.") as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        ctl.cfg.text.max_tokens = 400  # written by an older --write-config
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: got)
+        assert m.requests[-1]["max_tokens"] == 100
+
+
+def test_controller_shows_facts_when_model_thinks(qapp, db_path, tmp_path):
+    with MockLLM("Red roofs.", thinking=50, delay=0.05, honor_kwargs=False) as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: got)
+        assert ctl.overlay.body.toPlainText().startswith("• A lakeside town of the test.")
+        assert "The narrator is silent" in ctl.overlay.footer.text()
 
 
 def test_controller_caches_by_prompt(qapp, db_path, tmp_path):

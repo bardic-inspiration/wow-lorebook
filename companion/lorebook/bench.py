@@ -1,11 +1,15 @@
 """Time the narrator against a running llama-server: first token, total time and speed per mode.
 
-    python -m lorebook.bench --label 2B                       # text server on :8080
-    python -m lorebook.bench --label 4B --url http://127.0.0.1:8080 --vision-url http://127.0.0.1:8080
+    python -m lorebook.bench --label gemma4-e4b               # the default: one server on :8080
+    python -m lorebook.bench --label lfm-2b --url http://127.0.0.1:8080 --vision-url http://127.0.0.1:8080
     python -m lorebook.bench --modes location npc --runs 5 --json bench-2b.json
+    python -m lorebook.bench --warm                           # also time prompts llama-server has seen
 
 Prompts are the real ones the companion sends for the demo states (Lakeshire, Magistrate Solomon,
-an Inspect of a test image), built from the lore database. Run it with the game open to see what
+an Inspect of a test image), built from the lore database. Cold runs turn llama-server's prompt
+cache off, like a new place; --warm adds runs with it on after one priming request, like a place
+the server has just narrated. (The companion's own narration cache answers repeats without the
+model at all.) Run it with the game open to see what
 the narrator costs while you play; it prints GPU memory too when nvidia-smi is available."""
 from __future__ import annotations
 
@@ -20,7 +24,7 @@ from dataclasses import replace
 
 from . import config as cfgmod
 from .capture import inspect_crops
-from .context import ContextBuilder
+from .context import REPLY_TOKENS, ContextBuilder
 from .db import LoreDB
 from .demo import demo_state
 from .facts import tidy
@@ -47,12 +51,12 @@ def prompts(db: LoreDB, bio: str, modes: list[str]):
             yield m, b.inspect(st, tight, wide)
 
 
-def run_once(client: ChatClient, messages: list[dict]) -> dict:
+def run_once(client: ChatClient, messages: list[dict], max_tokens: int | None = None, warm: bool = False) -> dict:
     t0 = time.perf_counter()
     first = None
     out = []
-    # cache_prompt=false: every narration in play has a new prompt, so don't let llama-server reuse this one.
-    for tok in client.stream(messages, cache_prompt=False):
+    # Cold: cache_prompt=false, so llama-server reads the whole prompt again, as for a new place.
+    for tok in client.stream(messages, max_tokens=max_tokens, cache_prompt=warm):
         if first is None:
             first = time.perf_counter() - t0
         out.append(tok)
@@ -87,47 +91,57 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--db", default=cfg.db_path)
     ap.add_argument("--modes", nargs="+", choices=MODES, default=list(MODES))
     ap.add_argument("--runs", type=int, default=3)
-    ap.add_argument("--max-tokens", type=int, default=cfg.text.max_tokens)
-    ap.add_argument("--label", default="", help="name for this model in the output, e.g. 2B")
+    ap.add_argument("--max-tokens", type=int, help="reply budget (default: the companion's, 100)")
+    ap.add_argument("--warm", action="store_true", help="also time each prompt with llama-server's prompt cache on")
+    ap.add_argument("--label", default="", help="name for this model in the output, e.g. gemma4-e4b")
     ap.add_argument("--json", help="also write the results to this file")
     ap.add_argument("--quiet", action="store_true", help="don't print the sample replies")
     args = ap.parse_args(argv)
 
     db = LoreDB(args.db)
-    text = ChatClient(cfgmod.Endpoint(args.url, max_tokens=args.max_tokens, temperature=cfg.text.temperature))
-    vision = ChatClient(cfgmod.Endpoint(args.vision_url, max_tokens=args.max_tokens,
-                                        temperature=cfg.vision.temperature))
+    # The endpoints' own max_tokens is only a ceiling (it may be an old 400 in config.toml); the
+    # budget comes from each prompt, or --max-tokens.
+    ceiling = max(args.max_tokens or 0, 4096)
+    text = ChatClient(cfgmod.Endpoint(args.url, max_tokens=ceiling, temperature=cfg.text.temperature))
+    vision = ChatClient(cfgmod.Endpoint(args.vision_url, max_tokens=ceiling, temperature=cfg.vision.temperature))
     label = args.label or args.url
     gpu = gpu_memory()
-    print(f"bench {label}: {args.runs} runs per mode, max_tokens {args.max_tokens}" + (f"\nGPU: {gpu}" if gpu else ""))
-    results = {"label": label, "url": args.url, "max_tokens": args.max_tokens, "gpu": gpu, "modes": {}}
-    print(f"{'mode':<10} {'first token':>11} {'total':>7} {'tokens':>6} {'tok/s':>6} {'words':>5} {'prompt tok':>10}")
+    budget = args.max_tokens or REPLY_TOKENS
+    print(f"bench {label}: {args.runs} runs per mode, max_tokens {budget}" + (f"\nGPU: {gpu}" if gpu else ""))
+    results = {"label": label, "url": args.url, "max_tokens": budget, "gpu": gpu, "modes": {}}
+    print(f"{'mode':<14} {'first token':>11} {'total':>7} {'tokens':>6} {'tok/s':>6} {'words':>5} {'prompt tok':>10}")
     for mode, p in prompts(db, "", args.modes):
         if p.note:
-            print(f"{mode:<10} skipped: {p.note}")
+            print(f"{mode:<14} skipped: {p.note}")
             continue
         client = vision if p.vision else text
-        runs = []
-        for _ in range(max(1, args.runs)):
+        cap = args.max_tokens or p.max_tokens
+        sets = [(mode, False)] + ([(f"{mode}+warm", True)] if args.warm and not p.vision else [])
+        for name, warm in sets:
+            runs = []
             try:
-                runs.append(run_once(client, p.messages))
+                if warm:
+                    run_once(client, p.messages, cap, warm=True)  # prime llama-server's prompt cache
+                for _ in range(max(1, args.runs)):
+                    runs.append(run_once(client, p.messages, cap, warm=warm))
             except LLMError as exc:
-                print(f"{mode:<10} failed: {exc}")
-                break
-        if not runs:
-            continue
+                print(f"{name:<14} failed: {exc}")
+            if not runs:
+                continue
 
-        def med(k: str) -> float:
-            return statistics.median(r[k] for r in runs)
+            def med(k: str, runs=runs) -> float:
+                return statistics.median(r[k] for r in runs)
 
-        row = {k: med(k) for k in ("first_token_s", "total_s", "tokens", "tokens_per_s", "words")}
-        row["prompt_tokens"] = runs[0]["prompt_tokens"]
-        row["runs"] = runs
-        results["modes"][mode] = row
-        print(f"{mode:<10} {row['first_token_s']:>10.2f}s {row['total_s']:>6.2f}s {row['tokens']:>6.0f} "
-              f"{row['tokens_per_s']:>6.1f} {row['words']:>5.0f} {str(row['prompt_tokens'] or '?'):>10}")
+            row = {k: med(k) for k in ("first_token_s", "total_s", "tokens", "tokens_per_s", "words")}
+            row["prompt_tokens"] = runs[0]["prompt_tokens"]
+            row["runs"] = runs
+            results["modes"][name] = row
+            print(f"{name:<14} {row['first_token_s']:>10.2f}s {row['total_s']:>6.2f}s {row['tokens']:>6.0f} "
+                  f"{row['tokens_per_s']:>6.1f} {row['words']:>5.0f} {str(row['prompt_tokens'] or '?'):>10}")
     if not args.quiet:
         for mode, row in results["modes"].items():
+            if mode.endswith("+warm"):
+                continue
             print(f"\n[{mode}] {row['runs'][0]['text']}")
     after = gpu_memory()
     if after and after != gpu:

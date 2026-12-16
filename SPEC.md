@@ -96,8 +96,10 @@ checksum is rejected, never half-read. Full layout:
     sent to the vision model.
   Every prompt asks for 2 or 3 short sentences (Inspect: 2).
 - **Narration** (see D-17):
-  - Replies are capped at `max_tokens` (default 100) and trimmed back to the
-    last whole sentence.
+  - Each prompt carries a reply budget of 100 tokens; an endpoint's
+    `max_tokens` can only lower it. Replies are trimmed back to the last whole
+    sentence. Requests ask the chat template to turn thinking off; if the
+    server streams thinking anyway, the request stops and the facts show.
   - Text narrations are cached in memory by their prompt (`cache_size`), so
     the same place with the same quests answers at once. Inspect is never
     cached.
@@ -108,7 +110,9 @@ checksum is rejected, never half-read. Full layout:
     plain bullet points until it does. If the model fails, the facts stay up
     with "The narrator is silent."
 - **LLM client** talks to `llama-server`'s OpenAI-compatible API, streaming
-  tokens (see D-7). Defaults: text on port 8080, vision on 8081.
+  tokens (see D-7). Defaults: one server on port 8080 for both,
+  running Gemma 4 E4B with `--reasoning off`; LFM3-Omni-2B is the light option
+  (see D-25).
 - **Overlays** (PyQt6): the narration panel fades in, streams, and stays
   `narrative_seconds` (default 30; 0 keeps it until dismissed) after it
   finishes; clicks pass through unless locked. The recall hotkey or tray item
@@ -121,7 +125,8 @@ checksum is rejected, never half-read. Full layout:
   when the narration fades.
 - **Benchmark** (`python -m lorebook.bench`) sends the real prompts for the
   demo states to a running `llama-server` and reports time to first token,
-  total time, tokens per second and reply length per mode (see D-18).
+  total time, tokens per second and reply length per mode, cold and, with
+  `--warm`, with llama-server's prompt cache on (see D-18, D-24).
 - Settings live in `~/.wow-lorebook/config.toml` (`--write-config` creates it).
 
 ### Data
@@ -177,9 +182,6 @@ checksum is rejected, never half-read. Full layout:
 
 - Has the strip been read correctly on a real Windows display (scaling, HDR
   off, Windowed Fullscreen)? Not yet checked in game.
-- Is a 2B model good enough, or is a 4B worth the extra VRAM next to the game
-  on an 8 GB laptop GPU? To be settled with `lorebook.bench` on the player's
-  PC.
 - Do the Qt overlays stay on top and click-through over the game on Windows,
   and do the `pynput` hotkeys work while the game has focus?
 - Do the synthetic city district names match `GetSubZoneText()` in game, and

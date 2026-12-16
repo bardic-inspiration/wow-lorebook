@@ -17,9 +17,53 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-25 — Gemma 4 E4B is the default model
+
+`2026-12-16` · #5 · Accepted
+
+**Decision:** The default narrator is Gemma 4 E4B (Q4_0) with
+`--reasoning off`, one server on port 8080 for text and vision.
+LFM3-Omni-2B is the light option.
+
+**Why:** On the developer's RTX 3070 Laptop it was as fast as the 2B on
+location and Inspect, used only about 0.3 GB more, kept closer to the facts
+and wrote better NPC lines. The developer chose it.
+
+**Considered:** LFM3-Omni-2B (twice the tokens per second, but the extra
+speed only shows on NPC replies, already under a second on both).
+
+## D-24 — Benchmark warm prompts too
+
+`2026-12-16` · #5 · Accepted
+
+**Decision:** `lorebook.bench --warm` adds runs with llama-server's prompt
+cache on, after one priming request, beside the cold runs. Inspect has no warm
+row, since every screenshot is new.
+
+**Why:** The first PC test measured cold prompts only, so the caching
+benefit was untested.
+
+## D-23 — Prompt-owned reply budget; thinking off
+
+`2026-12-16` · #5 · Accepted
+
+**Decision:** Each prompt carries its reply budget (100 tokens) and the
+endpoint's `max_tokens` is only a ceiling. The template states a word limit
+(under 60 words; Inspect under 45). Requests send
+`chat_template_kwargs: {enable_thinking: false}`, and a stream that starts
+with `reasoning_content` stops at once with an error, so the facts show.
+
+**Why:** On the PC test, an older `config.toml` with `max_tokens = 400` let
+the 2B write 154 words, and Gemma 4's thinking used up the budget, leaving
+blank or 5-second-late replies.
+
+**Considered:** Letting a thinking model think within a larger budget (too
+slow for narration); migrating old config files (the budget belongs to the
+template, not the endpoint).
+
 ## D-22 — Synthetic subzone IDs include the parent
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #3 · Accepted
 
 **Decision:** A synthetic subzone's area ID is a negative CRC-32 of its
 parent's area ID and its name, not of its name alone.
@@ -29,7 +73,7 @@ with the old ID, the second row replaced the first.
 
 ## D-21 — Resolution fixtures on a committed slice of Questie data
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #3 · Accepted
 
 **Decision:** Game-state fixtures for every coverage zone live in
 `companion/tests/fixtures/game_states.json`. The tests build a database from
@@ -49,7 +93,7 @@ they would skip).
 
 ## D-20 — A coverage list drives the scraper; a representative test set
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #3 · Accepted
 
 **Decision:** `data/seed/coverage.json` lists the zones to scrape in sets, the
 NPC page limit and subzones Questie lacks; `build_db.py --scrape` reads it by
@@ -73,7 +117,7 @@ only (no record of what's covered).
 
 ## D-19 — Fix faction names in NPC lines
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** NPC identity lines map the database's faction values
 ("Alliance", "Horde", "Alliance and Horde", "Hostile") to words.
@@ -83,7 +127,7 @@ NPC line said whose side they were on.
 
 ## D-18 — Benchmark script for model choice
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** `python -m lorebook.bench` times first token, total time and
 tokens per second per mode against a running `llama-server`, using the demo
@@ -98,7 +142,7 @@ speed with the game running is the question.
 
 ## D-17 — Short, cached, pre-warmed narration with a facts fallback
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** Every prompt asks for 2 or 3 short sentences, `max_tokens`
 defaults to 100 and replies are trimmed to the last whole sentence. Text
@@ -115,7 +159,7 @@ quests). Pre-warming NPC chat (needs the player's line).
 
 ## D-16 — Deterministic fact picker and prompt template
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** The context builder picks at most 8 facts in a fixed order
 (subzone identity and facts, nearby quest lines, zone identity and facts,
@@ -132,7 +176,7 @@ a 2B model, and not repeatable).
 
 ## D-15 — Hand-written fact cards, built into the database
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** Fact cards are written by the agent from the cached wiki pages
 into `data/seed/fact_cards.json` (attributed CC BY-SA derivative) and loaded

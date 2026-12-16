@@ -37,3 +37,7 @@ data/wiki-cache/
 data/*.sqlite
 data/*.sqlite-*
 data/*.tmp*
+
+# Local benchmark and demo output
+companion/bench-*.json
+companion/demo.*.log
