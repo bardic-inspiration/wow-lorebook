@@ -61,6 +61,25 @@ blank or 5-second-late replies.
 slow for narration); migrating old config files (the budget belongs to the
 template, not the endpoint).
 
+## D-23 — Deep-cut tidbits from game text, in their own table
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** Narration adds at most one "tidbit" per line: a short, sourced fact the player is
+unlikely to have read, kept in a new `tidbits` table beside `fact_cards`. The main source is the
+Classic game text in the cmangos/classic-db dump (books, quest and completion text, NPC speech);
+the second is the wiki's Notes, Trivia, History and "In the RPG" sections, already in the cache.
+Each tidbit carries an era tag, and `later` ones are skipped. Plan and schema:
+[`docs/tidbits.md`](docs/tidbits.md).
+
+**Why:** The developer wants the addon to tell players things they don't know about where they
+are, not repeat what's on screen. Game text is canon for the era, exact, keyed by ID, and needs
+no new scraping; most of it is text players skip or never see.
+
+**Considered:** Wowhead, the old Wowpedia and WoWWiki archive, and the Wayback Machine: blocked
+here and adding little over the game data and the wiki. Putting tidbits into `fact_cards.facts`:
+mixes "what this place is" with "what you didn't know", and loses per-tidbit source and era.
+
 ## D-22 — Synthetic subzone IDs include the parent
 
 `2026-12-16` · #3 · Accepted

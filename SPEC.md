@@ -194,3 +194,6 @@ checksum is rejected, never half-read. Full layout:
 - When the zone is known but no subzone under it matches the hash, the
   resolver takes a same-named subzone from any zone (Undercity plus "Ruins of
   Lordaeron" gives Tirisfal's ruins). Keep that, or resolve to the zone alone?
+- Can a published `lorebook.sqlite` carry tidbits written from Blizzard's game text (quest text,
+  books), or should tidbits from game text stay in local builds only? See
+  [`docs/tidbits.md`](docs/tidbits.md) "Sources".
