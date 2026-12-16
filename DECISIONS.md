@@ -19,7 +19,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 
 ## D-29 — No game text on the public side
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #9 · Accepted
 
 **Decision:** D-27's local-only rule covers all of Blizzard's game text,
 not only quoted tidbits. The 24 hand-written tidbits drawn from game text
