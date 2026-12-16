@@ -1,0 +1,32 @@
+# CI — the merge gate. Runs `check` (AGENTS.md "Commands") on every PR and
+# every push to main. Add checks to `check`, not here, so local and CI agree.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # TEMPLATE: once there's code, replace the step below with:
+      #   1. toolchain setup, version pinned, with caching
+      #      (e.g. actions/setup-node with node-version-file and cache: npm)
+      #   2. install from the lockfile (e.g. `npm ci`)
+      #   3. the check command (e.g. `npm run check`)
+      - name: Gate not wired yet
+        run: echo "::warning::No check command yet — see TEMPLATE.md, Adopting."
