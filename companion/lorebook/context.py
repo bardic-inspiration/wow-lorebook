@@ -14,6 +14,7 @@ import numpy as np
 
 from . import bio as biomod
 from . import facts as F
+from . import tidbitpick as T
 from .db import LoreDB
 from .protocol import GameState, Mode
 
@@ -54,6 +55,7 @@ class Prompt:
     fallback: str = ""  # the picked facts as plain text, shown if the model is slow or down
     facts: list[str] = field(default_factory=list)
     max_tokens: int = REPLY_TOKENS  # the reply's budget; an endpoint's max_tokens can only lower it
+    tidbit_id: str = ""  # the tidbit woven in, marked seen once the narration is shown
 
     @property
     def cache_key(self) -> str:
@@ -97,10 +99,11 @@ class ContextBuilder:
     """Picks facts by a fixed priority and fills a short prompt template. The model only turns
     the facts into two or three sentences of prose."""
 
-    def __init__(self, db: LoreDB, bio_text: str = "", radius: float = 6.0):
+    def __init__(self, db: LoreDB, bio_text: str = "", radius: float = 6.0, seen: T.SeenList | None = None):
         self.db = db
         self.bio = biomod.for_prompt(bio_text)
         self.radius = radius
+        self.seen = seen
 
     # ---- pieces ----------------------------------------------------------------------------
     def place_cards(self, place: Place) -> tuple[F.Card | None, F.Card | None]:
@@ -160,24 +163,43 @@ class ContextBuilder:
         return "\nThe player's character: " + (one if len(one) <= 200 else one[:200].rsplit(" ", 1)[0] + "…")
 
     @staticmethod
-    def _fallback(facts: list[str]) -> str:
-        return "\n".join(f"• {x}" for x in facts[:5])
+    def _fallback(facts: list[str], tidbit: T.Tidbit | None = None) -> str:
+        lines = facts[:4] + [tidbit.plain()] if tidbit else facts[:5]
+        return "\n".join(f"• {x}" for x in lines)
+
+    def tidbit(self, state: GameState, place: Place, npc_id: int | None = None) -> T.Tidbit | None:
+        """At most one tidbit: the NPC's (NPC chat), then the subzone's, then the zone's (Location)."""
+        levels: list[tuple[str, tuple[str, ...], int | None]] = []
+        if npc_id:
+            levels.append(("npc", ("npc",), npc_id))
+        if place.subzone_area is not None and place.subzone_area != place.zone_area:
+            levels.append(("place", ("subzone",), place.subzone_area))
+        if not npc_id:
+            levels.append(("place", ("zone", "dungeon"), place.zone_area))
+        return T.pick(self.db, levels, state.quests, self.seen)
+
+    @staticmethod
+    def _sources(sources: list[str], tidbit: T.Tidbit | None) -> list[str]:
+        return list(dict.fromkeys(sources + ([tidbit.source_url] if tidbit and tidbit.source_url else [])))
 
     # ---- modes ----------------------------------------------------------------------------
     def location(self, state: GameState) -> Prompt:
         place = resolve_place(self.db, state)
-        facts, mood, sources = self.place_facts(place, self.nearby(state, place))
+        tid = self.tidbit(state, place)
+        facts, mood, sources = self.place_facts(place, self.nearby(state, place), MAX_FACTS - (1 if tid else 0))
         if not facts:
             facts = [f"{place.label}, a place the lorebook knows little about."]
         where = place.label + (" (inside a dungeon)" if place.in_instance else "")
         user = (f"Place: {where}"
                 + (f"\nMood: {', '.join(mood)}" if mood else "")
                 + f"\nFacts:\n{_bullets(facts)}"
+                + (f"\n{tid.line('narrator')}" if tid else "")
                 + self._bio_line()
                 + "\n\nThe player has just arrived. In 2 or 3 short sentences (under 60 words), tell them what they see and "
                   "what this place is, using a few of the facts. If a quest is close by, end with a hint of it.")
-        return Prompt(Mode.LOCATION, place.label, self._messages(VOICE_NARRATOR, user), sources=sources,
-                      fallback=self._fallback(facts), facts=facts)
+        return Prompt(Mode.LOCATION, place.label, self._messages(VOICE_NARRATOR, user),
+                      sources=self._sources(sources, tid), fallback=self._fallback(facts, tid), facts=facts,
+                      tidbit_id=tid.id if tid else "")
 
     def npc(self, state: GameState, player_line: str = "",
             history: list[tuple[str, str]] | None = None) -> Prompt:
@@ -200,17 +222,21 @@ class ContextBuilder:
         qlines += [f"You can give the quest {F.quest_line(q)}" for q in self.db.quests(offered)][:max(0, 2 - len(qlines))]
         facts = list(dict.fromkeys([*card.facts[:4], *qlines, *([card.hook] if card.hook else [])]))[:6]
         said = F.quotes(n)
+        tid = self.tidbit(state, place, n["npc_id"])
         line = player_line.strip() or "(The player approaches and waits for you to speak.)"
         user = (f"You are {card.name}" + (f" <{n['subname']}>" if n["subname"] and card.origin == "authored" else "")
                 + f". {card.identity}\nWhere: {place.label}"
                 + (f"\nFacts:\n{_bullets(facts)}" if facts else "")
                 + ("\nThings you have said (your voice):\n" + _bullets([f'"{q}"' for q in said]) if said else "")
+                + (f"\n{tid.line('character')}" if tid else "")
                 + self._bio_line()
                 + ("\n\nEarlier in this conversation:\n" + "\n".join(
                     f"Player: {a}\nYou: {b}" for a, b in (history or [])[-2:]) if history else "")
                 + f"\n\nThe player says: {line}\nAnswer in character in 2 or 3 short sentences (under 60 words).")
-        return Prompt(Mode.NPC, n["name"], self._messages(VOICE_CHARACTER, user), sources=card.sources[:1],
-                      fallback=self._fallback([card.identity, *card.facts]), facts=[card.identity, *facts])
+        return Prompt(Mode.NPC, n["name"], self._messages(VOICE_CHARACTER, user),
+                      sources=self._sources(card.sources[:1], tid),
+                      fallback=self._fallback([card.identity, *card.facts], tid), facts=[card.identity, *facts],
+                      tidbit_id=tid.id if tid else "")
 
     def inspect(self, state: GameState, tight: np.ndarray, wide: np.ndarray) -> Prompt:
         from .llm import image_part

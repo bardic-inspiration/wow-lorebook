@@ -1,5 +1,5 @@
 {
-  "_note": "Sample deep-cut tidbits for review; not read by the build. Format and rules: docs/tidbits.md.",
+  "_note": "Hand-written tidbits, read by scripts/build_db.py. Tidbits drawn from game text (quest_text, book, npc_line, item_text) go into local builds only; era 'later' is never built. Format and rules: docs/tidbits.md.",
   "written_at": "2026-12-16",
   "tidbits": [
     {
@@ -309,7 +309,7 @@
     {
       "id": "bfd-fathom-core",
       "entity_type": "subzone",
-      "entity_key": "-954162275",
+      "entity_key": "-1093460396",
       "attaches_to": "Moonshrine Ruins",
       "text": "The fathom stone in the water by the Moonshrine Ruins holds a fathom core, which the Earthen Ring says records a history of all elemental activity there.",
       "source_kind": "quest_text",

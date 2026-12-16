@@ -37,6 +37,8 @@ class Config:
     prewarm: bool = True  # narrate a new subzone in the background so /lore loc answers at once
     cache_size: int = 64  # narrations kept in memory, keyed by their prompt
     history_size: int = 10  # past narrations the recall hotkey steps back through
+    tidbit_memory: int = 20  # a tidbit shown in the last this-many narrations is not picked again
+    tidbits_seen_path: str = str(HOME / "tidbits_seen.json")  # "" keeps the seen list in memory only
     # Overlay
     narrative_seconds: float = 30.0  # stays this long after the text ends, unless locked (0 = until dismissed)
     overlay_width: int = 560
