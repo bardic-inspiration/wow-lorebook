@@ -119,16 +119,30 @@ Recent llama.cpp builds can also fetch a model and its projector for you with
 `llama-server -hf <user>/<repo>`. `-ngl 99` puts every layer on the GPU; lower it if you run out of
 VRAM.
 
-Rough VRAM at Q4 with the projector and a 2048 context. These are estimates; the benchmark below
-prints what `nvidia-smi` reports.
+Models tried so far, on an RTX 3070 Laptop GPU (8 GB) with the llama.cpp b13361 Vulkan build, one
+server for text and vision, `-c 2048 --parallel 1 -ngl 99`. Times are medians of 3 cold runs (first
+token / total); GPU memory is what `nvidia-smi` showed in use. No default is picked yet.
 
-| Model | VRAM | Notes |
-|---|---|---|
-| LFM3-Omni-2B | about 2–2.5 GB | Fastest; leaves the most room for the game on an 8 GB card. |
-| gemma-3-4b-it-qat (q4_0) | about 4–4.5 GB | About 3 GB of weights plus about 0.8 GB of projector. Better prose, slower. |
-| Qwen2.5-Coder-7B-Instruct | about 5 GB, no vision | A coding model; not suited to narration. |
+| Model | location | npc | npc-greet | inspect | Speed | GPU memory |
+|---|---|---|---|---|---|---|
+| LFM3-Omni-2B Q8 | 0.10 / 1.12 s | 0.10 / 0.29 s | 0.08 / 0.38 s | 0.39 / 0.92 s | ~150 tok/s | ~5.2 GB |
+| Gemma 4 E4B Q4_0, `--reasoning off` | 0.14 / 1.10 s | 0.13 / 0.71 s | 0.12 / 0.64 s | 0.39 / 0.88 s | ~75–80 tok/s | ~5.5 GB |
 
-WoW Classic itself uses one to two GB of VRAM, so on an 8 GB laptop card a 4B model is near the limit.
+The 4B kept closer to the facts (about 61 words on location) and wrote better NPC lines; the 2B wrote
+154 words on location in that run, because an older `config.toml` raised its reply cap to 400 tokens.
+Narration prompts now set their own 100-token budget, and `max_tokens` in the config can only lower
+it.
+
+**Thinking models** (Gemma 4, Qwen 3 and others) must not think before they answer: the thinking uses
+up the reply budget, and the narration comes out late or blank. The companion asks the chat template
+to turn thinking off; if the server thinks anyway, the companion stops at once and shows the facts
+with "The narrator is silent." Start such models with `--reasoning off` to be sure:
+
+```
+llama-server -m gemma-4-E4B-it-Q4_0.gguf --mmproj mmproj.gguf --port 8080 -c 2048 --parallel 1 -ngl 99 --reasoning off
+```
+
+WoW Classic itself uses one to two GB of VRAM, so leave room for it on an 8 GB laptop card.
 
 #### Benchmark a model
 
@@ -141,8 +155,12 @@ python -m lorebook.bench --label 2B --url http://127.0.0.1:8080 --vision-url htt
 It runs each mode (`location`, `npc`, `npc-greet`, `inspect`) three times and prints the median time
 to first token, total time, tokens per second and words, then one sample reply per mode. Run it again
 with the other model loaded and a different `--label` to compare. `--json out.json` saves the runs;
-`--modes location npc` picks modes; `--runs 5` changes the count. Prompt caching is turned off for
-these requests so each run does the full work.
+`--modes location npc` picks modes; `--runs 5` changes the count.
+
+Plain runs are cold: llama-server's prompt cache is turned off, as for a place it hasn't seen. Add
+`--warm` to also time each text mode with the cache on, after one priming request (rows marked
+`+warm`), as for a place it has just narrated. A repeat of the exact same narration never reaches the
+model: the companion answers it from its own cache.
 
 Then:
 

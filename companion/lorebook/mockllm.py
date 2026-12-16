@@ -5,7 +5,9 @@
 It implements GET /health and POST /v1/chat/completions (streaming and not). Each word counts as a
 token: replies stop at max_tokens, and the last chunk carries llama-server-style "timings". Requests
 are kept in `MockLLM.requests` so tests can inspect the prompts. `first_delay` holds back the first
-word, like a model still reading a long prompt."""
+word, like a model still reading a long prompt. `thinking` streams that many words of
+reasoning_content first, from the same max_tokens budget, unless the request turns thinking off
+with chat_template_kwargs and `honor_kwargs` is true (as llama-server does with --jinja)."""
 from __future__ import annotations
 
 import argparse
@@ -20,11 +22,13 @@ DEFAULT_REPLY = ("The town sits quiet on the lake's edge, its red roofs bright a
 
 class MockLLM:
     def __init__(self, reply: str = DEFAULT_REPLY, port: int = 0, delay: float = 0.0, status: int = 200,
-                 first_delay: float = 0.0):
+                 first_delay: float = 0.0, thinking: int = 0, honor_kwargs: bool = True):
         self.reply = reply
         self.delay = delay
         self.first_delay = first_delay
         self.status = status
+        self.thinking = thinking
+        self.honor_kwargs = honor_kwargs
         self.requests: list[dict] = []
         outer = self
 
@@ -45,13 +49,23 @@ class MockLLM:
                 outer.requests.append(body)
                 if outer.status != 200:
                     return self._json(outer.status, {"error": {"message": "mock failure"}})
-                words = [w + " " for w in outer.reply.split(" ")][:max(1, int(body.get("max_tokens") or 10**6))]
-                words[-1] = words[-1].rstrip()
+                budget = max(1, int(body.get("max_tokens") or 10**6))
+                think = outer.thinking
+                if outer.honor_kwargs and (body.get("chat_template_kwargs") or {}).get("enable_thinking") is False:
+                    think = 0
+                thought = ["hmm "] * min(think, budget)
+                words = [w + " " for w in outer.reply.split(" ")][:budget - len(thought)]
+                if words:
+                    words[-1] = words[-1].rstrip()
                 prompt_n = sum(len(c if isinstance(c, str) else " ".join(p.get("text", "") for p in c))
                                for c in (m.get("content", "") for m in body.get("messages", []))) // 4
                 if not body.get("stream"):
-                    return self._json(200, {"choices": [{"message": {"role": "assistant", "content": "".join(words)}}],
-                                            "usage": {"prompt_tokens": prompt_n, "completion_tokens": len(words)}})
+                    msg = {"role": "assistant", "content": "".join(words)}
+                    if thought:
+                        msg["reasoning_content"] = "".join(thought)
+                    return self._json(200, {"choices": [{"message": msg}],
+                                            "usage": {"prompt_tokens": prompt_n,
+                                                      "completion_tokens": len(thought) + len(words)}})
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Cache-Control", "no-cache")
@@ -59,19 +73,22 @@ class MockLLM:
                 t0 = time.perf_counter()
                 if outer.first_delay:
                     time.sleep(outer.first_delay)
-                for w in words:
-                    chunk = {"choices": [{"index": 0, "delta": {"content": w}}]}
-                    self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+                try:
+                    for kind, w in [("reasoning_content", t) for t in thought] + [("content", w) for w in words]:
+                        chunk = {"choices": [{"index": 0, "delta": {kind: w}}]}
+                        self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+                        self.wfile.flush()
+                        if outer.delay:
+                            time.sleep(outer.delay)
+                    gen = max(time.perf_counter() - t0 - outer.first_delay, 1e-6)
+                    final = {"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                             "timings": {"prompt_n": prompt_n, "predicted_n": len(thought) + len(words),
+                                         "predicted_per_second": (len(thought) + len(words)) / gen}}
+                    self.wfile.write(f"data: {json.dumps(final)}\n\n".encode())
+                    self.wfile.write(b"data: [DONE]\n\n")
                     self.wfile.flush()
-                    if outer.delay:
-                        time.sleep(outer.delay)
-                gen = max(time.perf_counter() - t0 - outer.first_delay, 1e-6)
-                final = {"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
-                         "timings": {"prompt_n": prompt_n, "predicted_n": len(words),
-                                     "predicted_per_second": len(words) / gen}}
-                self.wfile.write(f"data: {json.dumps(final)}\n\n".encode())
-                self.wfile.write(b"data: [DONE]\n\n")
-                self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):  # the client stopped reading
+                    return
 
             def _json(self, code, obj):
                 data = json.dumps(obj).encode()

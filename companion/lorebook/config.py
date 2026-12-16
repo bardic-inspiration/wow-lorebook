@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 class Endpoint:
     url: str
     model: str = "local"
-    max_tokens: int = 100  # narrations are 2 or 3 sentences; replies cut off mid-sentence are trimmed
+    max_tokens: int = 100  # ceiling per reply; narration prompts set their own budget (100) under it
     temperature: float = 0.7
     timeout: float = 120.0
 

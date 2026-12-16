@@ -115,10 +115,11 @@ class LLMWorker(QThread):
     done = pyqtSignal(str)
     failed = pyqtSignal(str)
 
-    def __init__(self, client: ChatClient, messages: list[dict]):
+    def __init__(self, client: ChatClient, messages: list[dict], max_tokens: int | None = None):
         super().__init__()
         self.client = client
         self.messages = messages
+        self.max_tokens = max_tokens
         self._cancel = threading.Event()
         self.result: str | None = None  # set before done/failed is emitted
         self.error: str | None = None
@@ -129,7 +130,8 @@ class LLMWorker(QThread):
     def run(self) -> None:
         out = []
         try:
-            for tok in self.client.stream(self.messages, cancelled=self._cancel.is_set):
+            for tok in self.client.stream(self.messages, cancelled=self._cancel.is_set,
+                                          max_tokens=self.max_tokens):
                 if self._cancel.is_set():
                     break
                 out.append(tok)
@@ -227,7 +229,7 @@ class Controller(QObject):
         key = prompt.cache_key
         if not key or key in self.cache:
             return
-        w = LLMWorker(self.text, prompt.messages)
+        w = LLMWorker(self.text, prompt.messages, prompt.max_tokens)
         self._prewarm_key, self._prewarm_buf = key, []
         w.token.connect(self._prewarm_buf.append)
         w.done.connect(lambda text, k=key, wk=w: self._prewarm_done(wk, k, text))
@@ -314,7 +316,7 @@ class Controller(QObject):
                 self._on_token("".join(self._prewarm_buf))
         else:
             self._cancel_prewarm()
-            w = LLMWorker(self.vision if prompt.vision else self.text, prompt.messages)
+            w = LLMWorker(self.vision if prompt.vision else self.text, prompt.messages, prompt.max_tokens)
         w.token.connect(self._on_token)
         w.done.connect(lambda text, p=prompt, wk=w: self._done(wk, p, text))
         w.failed.connect(lambda err, p=prompt, wk=w: self._failed(wk, p, err))

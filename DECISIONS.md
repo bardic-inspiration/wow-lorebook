@@ -49,7 +49,7 @@ they would skip).
 
 ## D-20 — A coverage list drives the scraper; a representative test set
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** `data/seed/coverage.json` lists the zones to scrape in sets, the
 NPC page limit and subzones Questie lacks; `build_db.py --scrape` reads it by
@@ -71,9 +71,38 @@ change.
 polite rate, and fact cards can't keep up); passing zones on the command line
 only (no record of what's covered).
 
+## D-21 — Benchmark warm prompts too
+
+`2026-12-16` · #2 · Accepted
+
+**Decision:** `lorebook.bench --warm` adds runs with llama-server's prompt
+cache on, after one priming request, beside the cold runs. Inspect has no warm
+row, since every screenshot is new.
+
+**Why:** The first PC test measured cold prompts only, so the caching
+benefit was untested.
+
+## D-20 — Prompt-owned reply budget; thinking off
+
+`2026-12-16` · #2 · Accepted
+
+**Decision:** Each prompt carries its reply budget (100 tokens) and the
+endpoint's `max_tokens` is only a ceiling. The template states a word limit
+(under 60 words; Inspect under 45). Requests send
+`chat_template_kwargs: {enable_thinking: false}`, and a stream that starts
+with `reasoning_content` stops at once with an error, so the facts show.
+
+**Why:** On the PC test, an older `config.toml` with `max_tokens = 400` let
+the 2B write 154 words, and Gemma 4's thinking used up the budget, leaving
+blank or 5-second-late replies.
+
+**Considered:** Letting a thinking model think within a larger budget (too
+slow for narration); migrating old config files (the budget belongs to the
+template, not the endpoint).
+
 ## D-19 — Fix faction names in NPC lines
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** NPC identity lines map the database's faction values
 ("Alliance", "Horde", "Alliance and Horde", "Hostile") to words.
@@ -83,7 +112,7 @@ NPC line said whose side they were on.
 
 ## D-18 — Benchmark script for model choice
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** `python -m lorebook.bench` times first token, total time and
 tokens per second per mode against a running `llama-server`, using the demo
@@ -98,7 +127,7 @@ speed with the game running is the question.
 
 ## D-17 — Short, cached, pre-warmed narration with a facts fallback
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** Every prompt asks for 2 or 3 short sentences, `max_tokens`
 defaults to 100 and replies are trimmed to the last whole sentence. Text
@@ -115,7 +144,7 @@ quests). Pre-warming NPC chat (needs the player's line).
 
 ## D-16 — Deterministic fact picker and prompt template
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #2 · Accepted
 
 **Decision:** The context builder picks at most 8 facts in a fixed order
 (subzone identity and facts, nearby quest lines, zone identity and facts,

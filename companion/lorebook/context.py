@@ -26,6 +26,7 @@ SYSTEM = (
 VOICE_NARRATOR = "Speak to the player in second person."
 VOICE_CHARACTER = "Speak as the named character, in first person."
 MAX_FACTS = 8
+REPLY_TOKENS = 100  # 2 or 3 short sentences; a reply cut off mid-sentence is trimmed
 
 @dataclass
 class Place:
@@ -52,6 +53,7 @@ class Prompt:
     note: str = ""  # shown instead of calling the model when set (e.g. target hidden)
     fallback: str = ""  # the picked facts as plain text, shown if the model is slow or down
     facts: list[str] = field(default_factory=list)
+    max_tokens: int = REPLY_TOKENS  # the reply's budget; an endpoint's max_tokens can only lower it
 
     @property
     def cache_key(self) -> str:
@@ -172,7 +174,7 @@ class ContextBuilder:
                 + (f"\nMood: {', '.join(mood)}" if mood else "")
                 + f"\nFacts:\n{_bullets(facts)}"
                 + self._bio_line()
-                + "\n\nThe player has just arrived. In 2 or 3 short sentences, tell them what they see and "
+                + "\n\nThe player has just arrived. In 2 or 3 short sentences (under 60 words), tell them what they see and "
                   "what this place is, using a few of the facts. If a quest is close by, end with a hint of it.")
         return Prompt(Mode.LOCATION, place.label, self._messages(VOICE_NARRATOR, user), sources=sources,
                       fallback=self._fallback(facts), facts=facts)
@@ -206,7 +208,7 @@ class ContextBuilder:
                 + self._bio_line()
                 + ("\n\nEarlier in this conversation:\n" + "\n".join(
                     f"Player: {a}\nYou: {b}" for a, b in (history or [])[-2:]) if history else "")
-                + f"\n\nThe player says: {line}\nAnswer in character in 2 or 3 short sentences.")
+                + f"\n\nThe player says: {line}\nAnswer in character in 2 or 3 short sentences (under 60 words).")
         return Prompt(Mode.NPC, n["name"], self._messages(VOICE_CHARACTER, user), sources=card.sources[:1],
                       fallback=self._fallback([card.identity, *card.facts]), facts=[card.identity, *facts])
 
@@ -217,7 +219,7 @@ class ContextBuilder:
         facts, _, sources = self.place_facts(place, [], limit=5)
         user = (f"Place: {place.label}\nFacts:\n{_bullets(facts) if facts else '- (none)'}" + self._bio_line()
                 + "\n\nThe player points at something on their screen. The first image is a close crop centred "
-                  "on it; the second shows the wider view. In 2 short sentences, say what they are looking at and "
+                  "on it; the second shows the wider view. In 2 short sentences (under 45 words), say what they are looking at and "
                   "what it means here. Ignore health bars, nameplates, chat and action bars.")
         images = [image_part(tight, 768), image_part(wide, 1024)]
         return Prompt(Mode.INSPECT, f"Looking closer: {place.label}",
