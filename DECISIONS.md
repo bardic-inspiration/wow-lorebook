@@ -19,7 +19,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 
 ## D-28 — How tidbits are built and picked
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #8 · Accepted
 
 **Decision:** Local builds quote game text automatically from the
 cmangos/classic-db dump pinned at commit `9f8848e` (checked by SHA-256):
@@ -50,7 +50,7 @@ is built (a prewarm would use it up before the player asks).
 
 ## D-27 — Game-text tidbits stay in local builds
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #8 · Accepted
 
 **Decision:** Tidbits taken from Blizzard's game text (quest text, books,
 NPC speech, item text) are made only in local builds, on each player's own
@@ -133,7 +133,7 @@ template, not the endpoint).
 
 ## D-23 — Deep-cut tidbits from game text, in their own table
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #8 · Accepted
 
 **Decision:** Narration adds at most one "tidbit" per line: a short, sourced fact the player is
 unlikely to have read, kept in a new `tidbits` table beside `fact_cards`. The main source is the
