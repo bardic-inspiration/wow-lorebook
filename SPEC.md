@@ -36,6 +36,7 @@ Everything runs locally; nothing goes to an online model.
 | Trigger | A change in the frame's (counter, mode) pair. One trigger, one narration. |
 | Lore entry | A row in the database's lore table: title, summary, full text and source URL, tied to a zone, subzone or NPC. |
 | Seed lore | Short hand-written summaries in `data/seed/`, used where no wiki page was scraped. |
+| Fact card | One line on what an entity is, up to 6 short sourced facts, mood words, notable people, a quest hook and source URLs. Hand-written for places and NPCs with wiki lore; built from Questie data for the rest. |
 | Bio | The player's own character notes (`~/.wow-lorebook/bio.md`), added to every prompt. |
 | Text model, vision model | The two `llama-server` endpoints. One VLM can serve both. |
 
@@ -47,8 +48,8 @@ WoW Forever client                       Player's PC
 │ addon/WoWLorebook     │  pixels    │ companion/lorebook                    │
 │  Core.lua  events,    │ ─────────▶ │  capture.py  read + decode the strip  │
 │            slash cmds │            │  app.py      trigger → mode → worker  │
-│  Protocol.lua encoder │            │  context.py  lore + quests + NPCs →   │
-└──────────────────────┘            │              prompt                    │
+│  Protocol.lua encoder │            │  context.py  pick facts → template    │
+└──────────────────────┘            │  facts.py    fact cards               │
                                      │  llm.py      llama-server (streaming) │
 data/lorebook.sqlite  ◀── db.py ──── │  ui/         overlays, quest log, bio │
   built by scripts/build_db.py       └──────────────────────────────────────┘
@@ -81,19 +82,46 @@ checksum is rejected, never half-read. Full layout:
 - **Trigger detector** fires when (counter, mode) changes, ignoring the first
   frame after start.
 - **Context builder** resolves the place (uiMapID, instance, subzone hash,
-  position) and assembles a prompt per mode:
-  - *Location:* zone and subzone lore, plus a hint when a quest objective,
-    giver or turn-in is within `location_radius` of the player.
-  - *NPC chat:* the target's lore and quest roles; keeps the last few lines of
-    conversation per NPC.
-  - *Inspect:* a screenshot crop around the cursor, sent to the vision model
-    with the zone's lore.
+  position), picks facts from fact cards by a fixed priority, and fills a short
+  prompt template per mode (see D-15, D-16). The model only turns the facts
+  into prose; no wiki text goes in the prompt.
+  - *Location:* subzone identity and up to 3 facts, up to 2 lines on quest
+    objectives, givers or turn-ins within `location_radius`, the zone's
+    identity and facts, then a hook. At most 8 facts, plus up to 3 mood words
+    and one line of bio.
+  - *NPC chat:* the NPC's card (up to 4 facts), up to 2 quest lines between
+    them and the player, 2 quotes for voice, the last 2 exchanges with this
+    NPC, and the player's line.
+  - *Inspect:* up to 5 place facts with a tight and a wide screenshot crop,
+    sent to the vision model.
+  Every prompt asks for 2 or 3 short sentences (Inspect: 2).
+- **Narration** (see D-17):
+  - Replies are capped at `max_tokens` (default 100) and trimmed back to the
+    last whole sentence.
+  - Text narrations are cached in memory by their prompt (`cache_size`), so
+    the same place with the same quests answers at once. Inspect is never
+    cached.
+  - Entering a new subzone narrates it in the background (`prewarm`) when
+    nothing else is generating; asking for it while that runs shows the
+    running narration instead of asking again.
+  - If no reply has started after `fallback_seconds`, the picked facts show as
+    plain bullet points until it does. If the model fails, the facts stay up
+    with "The narrator is silent."
 - **LLM client** talks to `llama-server`'s OpenAI-compatible API, streaming
   tokens (see D-7). Defaults: text on port 8080, vision on 8081.
-- **Overlays** (PyQt6): the narration panel fades in, streams, and fades out
-  25 seconds after it finishes; clicks pass through unless locked. Also a quest
-  log, a bio editor and an NPC prompt box. Optional system-wide hotkeys via
-  `pynput`.
+- **Overlays** (PyQt6): the narration panel fades in, streams, and stays
+  `narrative_seconds` (default 30; 0 keeps it until dismissed) after it
+  finishes; clicks pass through unless locked. The recall hotkey or tray item
+  shows the last narration again; each further press while it is up steps one
+  older through the last `history_size` narrations, wrapping to the newest.
+  Also a quest log, a bio editor and an NPC prompt box. Optional system-wide
+  hotkeys via `pynput`.
+- **Demo** (`--demo`) narrates a fixed Lakeshire state without the game and
+  keeps running, with hotkeys and tray, until Quit or Ctrl+C; `--once` quits
+  when the narration fades.
+- **Benchmark** (`python -m lorebook.bench`) sends the real prompts for the
+  demo states to a running `llama-server` and reports time to first token,
+  total time, tokens per second and reply length per mode (see D-18).
 - Settings live in `~/.wow-lorebook/config.toml` (`--write-config` creates it).
 
 ### Data
@@ -105,6 +133,15 @@ checksum is rejected, never half-read. Full layout:
   cached (see D-6), with seed lore as the fallback. Sections about later
   expansions are dropped. Every lore row keeps its source URL, and the overlay
   credits the pages it used.
+- **Fact cards** are written by hand from the cached wiki pages into
+  `data/seed/fact_cards.json` and loaded into the `fact_cards` table at
+  build time (see D-15). Each fact comes from the card's source pages; cards
+  keep to Classic-era lore and leave out game mechanics. A card applies to
+  every entity whose lore came from its main source page (or to the NPC IDs it
+  lists). The file can also name source pages that don't match their entity;
+  the build drops their lore. Entities without a card get one at query time:
+  NPCs from their Questie record and the first sentences of their lore, places
+  from the first sentences of their lore, quests from their objectives.
 - Dungeon rooms Questie lacks are added as synthetic subzones so the strip's
   subzone hash still resolves (see D-10).
 - `scripts/build_db.py` rebuilds `data/lorebook.sqlite` from scratch; FTS5
@@ -126,9 +163,10 @@ checksum is rejected, never half-read. Full layout:
 
 - Has the strip been read correctly on a real Windows display (scaling, HDR
   off, Windowed Fullscreen)? Not yet checked in game.
-- How do real llama.cpp models respond to the prompts? Only tested against
-  the stand-in server (`lorebook.mockllm`); prompts may need tuning.
+- Is a 2B model good enough, or is a 4B worth the extra VRAM next to the game
+  on an 8 GB laptop GPU? To be settled with `lorebook.bench` on the player's
+  PC.
 - Do the Qt overlays stay on top and click-through over the game on Windows,
   and do the `pynput` hotkeys work while the game has focus?
-- Which zones get wiki lore next? Today: Redridge Mountains and Blackfathom
-  Deeps.
+- Which zones get wiki lore and fact cards next? Today: Redridge Mountains
+  and Blackfathom Deeps.

@@ -17,6 +17,84 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-19 — Fix faction names in NPC lines
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** NPC identity lines map the database's faction values
+("Alliance", "Horde", "Alliance and Horde", "Hostile") to words.
+
+**Why:** The old map used the letters A and H, which never matched, so no
+NPC line said whose side they were on.
+
+## D-18 — Benchmark script for model choice
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** `python -m lorebook.bench` times first token, total time and
+tokens per second per mode against a running `llama-server`, using the demo
+prompts, with prompt caching off. The README lists rough VRAM for the 2B and
+4B options and recommends `-c 2048 --parallel 1`.
+
+**Why:** The developer weighs a 2B against a 4B model on an 8 GB laptop GPU
+shared with the game; only numbers from that PC can settle it.
+
+**Considered:** Picking a model now from published figures, rejected because
+speed with the game running is the question.
+
+## D-17 — Short, cached, pre-warmed narration with a facts fallback
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** Every prompt asks for 2 or 3 short sentences, `max_tokens`
+defaults to 100 and replies are trimmed to the last whole sentence. Text
+narrations are cached in memory by prompt (`cache_size` 64). A new subzone is
+narrated in the background when idle, and a request for it adopts the running
+narration. If nothing has streamed after `fallback_seconds` (6), the facts
+show as bullets; if the model fails they stay up.
+
+**Why:** The developer found the first narration far too long and slow and
+asked for short paragraphs, with performance as the key constraint.
+
+**Considered:** A disk cache (not needed yet; prompts change with bio and
+quests). Pre-warming NPC chat (needs the player's line).
+
+## D-16 — Deterministic fact picker and prompt template
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** The context builder picks at most 8 facts in a fixed order
+(subzone identity and facts, nearby quest lines, zone identity and facts,
+hook) and fills a fixed template; the model only writes prose. Wiki text no
+longer goes in the prompt. Places and NPCs without an authored card get one
+at query time from their first lore sentences and Questie record.
+
+**Why:** The developer asked for deterministic retrieval of structured lore
+with a template, instead of an open question and raw wiki text, so a small
+model has less to read and less room to wander.
+
+**Considered:** Asking the model to summarise wiki text at run time (slow on
+a 2B model, and not repeatable).
+
+## D-15 — Hand-written fact cards, built into the database
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** Fact cards are written by the agent from the cached wiki pages
+into `data/seed/fact_cards.json` (attributed CC BY-SA derivative) and loaded
+into a `fact_cards` table by `build_db.py`. A card keys to its NPC IDs, else
+to every entity whose lore came from its first source page, else to its name.
+Cards hold 1–6 facts, all from their sources, Classic era only. The file's
+`skip_sources` drops wiki pages that matched the wrong entity.
+
+**Why:** The developer asked for cards to be written in Duet sessions, not
+generated on their PC, and for no invented lore. Two scraped pages described
+a different thing with the same name.
+
+**Considered:** Generating cards with the local model at build time (uses
+the developer's PC and can invent facts); padding thin entities to 3 facts
+(would mean inventing).
+
 ## D-14 — Commit straight to `main`
 
 `2026-12-16` · direct commit · Accepted

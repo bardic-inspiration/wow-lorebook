@@ -10,6 +10,7 @@ from lorebook.db import LoreDB, connect
 from lorebook.ingest.questie import ingest_entities, ingest_zones, lst, spawns
 from lorebook.ingest.seed import ingest_seed
 from lorebook.ingest.wiki import Robots, RobotsDisallowed, html_to_clean, Target, WikiClient, build_targets, clean_wikitext, lore_text, store_pages
+from lorebook.mockllm import MockLLM
 from lorebook.protocol import crc32
 
 
@@ -215,3 +216,84 @@ def test_html_mode_fetch_robots_and_404(tmp_path):
     assert len(seen) == n  # both the page and the 404 are cached
     with pytest.raises(RobotsDisallowed):
         WikiClient("https://wiki.test", delay=0, opener=opener).fetch(["File:Map.jpg"])
+
+
+# ---- fact cards -------------------------------------------------------------------------------------
+CARDS = Path(__file__).resolve().parents[2] / "data" / "seed" / "fact_cards.json"
+
+
+def test_fact_cards_file_is_well_formed():
+    data = json.loads(CARDS.read_text(encoding="utf-8"))
+    names = set()
+    for c in data["cards"]:
+        assert c["type"] in ("zone", "subzone", "dungeon", "npc"), c["name"]
+        assert c["identity"].endswith(".") and len(c["identity"]) <= 160, c["name"]
+        assert len(c["facts"]) <= 6 and all(f.endswith((".", "!")) and len(f) <= 160 for f in c["facts"]), c["name"]
+        assert c["sources"] and all(u.startswith("https://warcraft.wiki.gg/wiki/") for u in c["sources"]), c["name"]
+        assert (c["type"] == "npc") == bool(c.get("ids")), c["name"]
+        assert (c["type"], c["name"]) not in names, c["name"]
+        names.add((c["type"], c["name"]))
+    places = [c for c in data["cards"] if c["type"] != "npc"]
+    assert all(len(c["facts"]) >= 1 for c in places)
+
+
+def test_ingest_cards_resolves_keys_and_skips_sources(db_path, tmp_path):
+    from lorebook.ingest.cards import ingest_cards
+
+    conn = connect(db_path)
+    cards = {"skip_sources": [{"url": "https://example.test/BFD", "why": "test"}], "cards": [
+        {"type": "subzone", "name": "Moonshrine Ruins", "parent": "Blackfathom Deeps", "identity": "Ruins.",
+         "facts": ["Wet."], "sources": ["https://example.test/elsewhere"]},
+        {"type": "npc", "name": "Nobody", "ids": [999999], "identity": "No one.", "facts": [],
+         "sources": ["https://example.test/x"]},
+    ]}
+    (tmp_path / "c.json").write_text(json.dumps(cards))
+    written, unmatched = ingest_cards(conn, tmp_path / "c.json")
+    assert written == 1 and unmatched == ["npc:Nobody"]
+    assert not conn.execute("SELECT 1 FROM lore_entries WHERE source_url='https://example.test/BFD'").fetchone()
+    conn.close()
+    db = LoreDB(db_path)
+    key = db.conn.execute("SELECT area_id FROM zones WHERE name='Moonshrine Ruins'").fetchone()[0]
+    assert db.card("subzone", key)["facts"] == ["Wet."]
+    assert db.card("npc", 382)["identity"] == "The test marshal."  # from the conftest cards
+    assert db.card("npc", 436) is None
+
+
+def test_card_tolerates_database_without_cards(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.sqlite"
+    sqlite3.connect(path).executescript("CREATE TABLE zones (area_id INTEGER);")
+    db = LoreDB.__new__(LoreDB)
+    db.conn = sqlite3.connect(path)
+    db.conn.row_factory = sqlite3.Row
+    assert db.card("npc", 1) is None and db.stats()["fact_cards"] == 0
+
+
+def test_real_cards_ingest_into_test_database(db_path):
+    from lorebook.ingest.cards import ingest_cards
+
+    conn = connect(db_path)
+    written, unmatched = ingest_cards(conn, CARDS)
+    conn.close()
+    db = LoreDB(db_path)
+    assert db.card("subzone", 69)["name"] == "Lakeshire" and db.card("zone", 44)["name"] == "Redridge Mountains"
+    assert db.card("npc", 382)["name"] == "Marshal Marris"
+    assert written >= 4
+
+
+def test_bench_against_mock(db_path, tmp_path, capsys):
+    from lorebook import bench
+
+    with MockLLM("The lake is calm. The bridge is broken. Smoke rises", delay=0.0) as m:
+        out = tmp_path / "b.json"
+        rc = bench.main(["--url", m.url, "--vision-url", m.url, "--db", str(db_path), "--runs", "2",
+                         "--label", "mock", "--json", str(out)])
+        assert rc == 0
+        res = json.loads(out.read_text())
+        assert set(res["modes"]) == {"location", "npc-greet", "inspect"}  # NPC 344 isn't in the test data
+        loc = res["modes"]["location"]
+        assert loc["tokens"] == 10 and loc["words"] == 8 and loc["prompt_tokens"] > 0
+        assert all(r["text"] == "The lake is calm. The bridge is broken." for r in loc["runs"])
+        assert m.requests[0]["cache_prompt"] is False and m.requests[0]["max_tokens"] == 100
+    assert "first token" in capsys.readouterr().out

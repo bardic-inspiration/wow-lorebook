@@ -78,6 +78,8 @@ class NarrativeOverlay(Parchment):
         self.locked = False
         self.streaming = False
         self._text = ""
+        self._sources: list[str] | None = None
+        self._note = ""
         self.setFixedWidth(width)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 16, 22, 14)
@@ -111,6 +113,12 @@ class NarrativeOverlay(Parchment):
     def text(self) -> str:
         return self._text
 
+    @property
+    def showing(self) -> bool:
+        """Visible and not fading out."""
+        fading_out = (self._fade.state() == QPropertyAnimation.State.Running and self._fade.endValue() == 0.0)
+        return self.isVisible() and not fading_out
+
     def begin(self, title: str, placeholder: str = "…") -> None:
         self._linger.stop()
         self._fade.stop()
@@ -119,6 +127,7 @@ class NarrativeOverlay(Parchment):
         self.title.setText(title)
         self.body.setPlainText(placeholder)
         self.setFixedHeight(self._min_h)
+        self._sources, self._note = None, ""
         self.footer.setText(self._hint())
         place_window(self, self.anchor)
         self.setWindowOpacity(0.0)
@@ -145,18 +154,39 @@ class NarrativeOverlay(Parchment):
         if not self.locked or bar.value() >= bar.maximum() - 4:
             bar.setValue(bar.maximum())
 
-    def finish(self, sources: list[str] | None = None) -> None:
+    def finish(self, sources: list[str] | None = None, text: str | None = None, note: str = "") -> None:
+        """End the stream. `text` replaces what was streamed (e.g. trimmed to whole sentences);
+        `note` goes in the footer before the sources."""
         self.streaming = False
-        if sources:
-            names = ", ".join(s.rsplit("/", 1)[-1].replace("_", " ") for s in sources[:3])
-            self.footer.setText(f"Lore: {names} (warcraft.wiki.gg, CC BY-SA)   {self._hint()}")
+        if text is not None and text != self._text:
+            self._text = text
+            self.body.setPlainText(text)
+            self._fit()
+        self._sources, self._note = sources, note
+        self.footer.setText(self._footer(sources, note))
         if not self.locked and self.linger_ms > 0:
             self._linger.start(self.linger_ms)
 
-    def show_message(self, title: str, message: str) -> None:
+    def show_message(self, title: str, message: str, sources: list[str] | None = None, note: str = "") -> None:
         self.begin(title, message)
         self._text = message
-        self.finish()
+        self._fit()
+        self.finish(sources, note=note)
+
+    def set_placeholder(self, text: str) -> None:
+        """Replace the waiting placeholder (only while nothing has streamed yet)."""
+        if self.streaming and not self._text:
+            self.body.setPlainText(text)
+            self._fit()
+
+    def _footer(self, sources: list[str] | None, note: str = "") -> str:
+        parts = [note] if note else []
+        if sources:
+            names = ", ".join(s.rsplit("/", 1)[-1].replace("_", " ").replace("%27", "'") for s in sources[:3])
+            parts.append(f"Lore: {names} (warcraft.wiki.gg, CC BY-SA)")
+        if self._hint():
+            parts.append(self._hint())
+        return "   ".join(parts)
 
     def _hint(self) -> str:
         return "Locked: scroll to read, lock key again to release." if self.locked else ""
@@ -173,9 +203,9 @@ class NarrativeOverlay(Parchment):
             if not self.isVisible() and self._text:
                 self.setWindowOpacity(1.0)
                 self.show()
-        elif not self.streaming and self.isVisible():
+        elif not self.streaming and self.isVisible() and self.linger_ms > 0:
             self._linger.start(self.linger_ms)
-        self.footer.setText(self._hint())
+        self.footer.setText(self._footer(self._sources, self._note))
 
     def dismiss(self) -> None:
         self._linger.stop()

@@ -14,6 +14,7 @@ import pytest
 from lorebook import bio as biomod
 from lorebook import config as cfgmod
 from lorebook.context import ContextBuilder, resolve_place
+from lorebook.facts import sentences, tidy
 from lorebook.db import LoreDB
 from lorebook.llm import ChatClient, LLMError, image_part
 from lorebook.mockllm import MockLLM
@@ -78,6 +79,27 @@ def test_image_part_downscales():
     assert max(im.size) == 600
 
 
+# ---- facts ---------------------------------------------------------------------------------------
+def test_tidy_trims_to_last_whole_sentence():
+    assert tidy("You see the lake. It is calm and") == "You see the lake."
+    assert tidy("Hello there.") == "Hello there."
+    assert tidy('He said "go."') == 'He said "go."'
+    assert tidy("  no punctuation at all  ") == "no punctuation at all"
+    assert tidy("A. b c d e f g h i j k l m n o p") == "A. b c d e f g h i j k l m n o p"  # too little left
+
+
+def test_sentences_skips_wiki_leftovers():
+    text = "- For the other one, see elsewhere.\nShort.\nThe lake is wide and calm. Murlocs live below it! More"
+    assert sentences(text, 2) == ["The lake is wide and calm.", "Murlocs live below it!"]
+
+
+def test_stream_records_server_timings():
+    with MockLLM("one two three four") as m:
+        c = ChatClient(cfgmod.Endpoint(m.url, max_tokens=3))
+        assert c.complete([{"role": "user", "content": "hi"}]) == "one two three"
+        assert c.last_stats["timings"]["predicted_n"] == 3
+
+
 # ---- prompts ------------------------------------------------------------------------------------
 def test_resolve_place(db_path):
     db = LoreDB(db_path)
@@ -94,12 +116,34 @@ def test_location_prompt(db_path):
     p = cb.location(LAKESHIRE)
     text = p.messages[1]["content"]
     assert p.mode == Mode.LOCATION and not p.vision and p.title == "Lakeshire, Redridge Mountains"
-    assert "A lakeside town." in text or "Lakeshire text." in text
-    assert "Blackrock Menace" in text and "Wayward Weapons" in text
-    assert "Nearby, on their path" in text and "Slay a Blackrock Outrunner" in text  # (60,50) spawn
-    assert "Brannoc" in text
-    assert p.sources == ["https://example.test/Lakeshire"]
-    assert "Classic-era" in p.messages[0]["content"]
+    # fixed priority: subzone identity + 3 facts, nearby objective, zone identity + facts, hook; at most 8
+    assert p.facts == ["A lakeside town of the test.", "Fact L1.", "Fact L2.", "Fact L3.",
+                       'Close by, for "Wayward Weapons": Slay a Blackrock Outrunner.',  # (60,50) spawn
+                       "Test mountains.", "Fact R1.", "Hook L."]
+    assert "Fact L4." not in text and "Mood: quiet, besieged" in text
+    assert "Brannoc" in text and "2 or 3 short sentences" in text
+    assert "Lakeshire text." not in text  # wiki text is no longer sent
+    assert p.sources == ["https://example.test/Lakeshire", "https://example.test/Redridge"]
+    assert p.fallback.startswith("• A lakeside town of the test.\n• Fact L1.")
+    assert "Classic-era" in p.messages[0]["content"] and "second person" in p.messages[0]["content"]
+    assert len(text) < 1200
+
+
+def test_location_prompt_is_deterministic_and_cache_keyed(db_path):
+    cb = ContextBuilder(LoreDB(db_path))
+    a, b = cb.location(LAKESHIRE), cb.location(LAKESHIRE)
+    assert a.messages == b.messages and a.cache_key and a.cache_key == b.cache_key
+    assert cb.location(replace(LAKESHIRE, quests=(20,))).cache_key != a.cache_key
+
+
+def test_place_without_card_uses_first_lore_sentences(db_path):
+    cb = ContextBuilder(LoreDB(db_path))
+    st = GameState(instance_id=48, ui_map_id=221, subzone_hash=crc32("Moonshrine Ruins"), flags=Flag.IN_INSTANCE)
+    p = cb.location(st)
+    assert p.facts == ["Ruins of a temple to Elune."]
+    assert "(inside a dungeon)" in p.messages[1]["content"]
+    unknown = cb.location(GameState())
+    assert unknown.facts and "knows little" in unknown.facts[0]
 
 
 def test_npc_prompt_and_hidden_target(db_path):
@@ -107,16 +151,24 @@ def test_npc_prompt_and_hidden_target(db_path):
     st = replace(LAKESHIRE, mode=Mode.NPC, npc_id=382, quests=(20,))
     p = cb.npc(st, "Any news?", history=[("Hello", "Well met, citizen.")])
     text = p.messages[1]["content"]
-    assert p.title == "Marshal Marris" and "Marris text." in text
-    assert "Friendly to: Alliance" in text and "Level 25" in text
-    assert 'on "Blackrock Menace", which they return to this NPC' in text
-    assert 'can give "Wayward Weapons"' in text
-    assert "Player: Hello\nMarshal Marris: Well met, citizen." in text
-    assert text.endswith("The player says: Any news?")
+    assert p.title == "Marshal Marris" and text.startswith("You are Marshal Marris. The test marshal.")
+    assert "- Marris fact 1." in text
+    assert '- The player is on "Blackrock Menace"' in text and "(they hand it in to you)" in text
+    assert '- You can give the quest "Wayward Weapons": Slay a Blackrock Outrunner' in text
+    assert "Player: Hello\nYou: Well met, citizen." in text
+    assert "The player says: Any news?" in text and text.endswith("2 or 3 short sentences.")
     assert "Speak as the named character" in p.messages[0]["content"]
+    assert p.sources == ["https://example.test/Marris"]
     hidden = cb.npc(replace(st, flags=Flag.TARGET_HIDDEN, npc_id=0))
-    assert hidden.note and not hidden.messages
+    assert hidden.note and not hidden.messages and not hidden.cache_key
     assert cb.npc(replace(st, npc_id=999999)).note.startswith("This character is not")
+
+
+def test_npc_without_card_gets_a_template_card(db_path):
+    cb = ContextBuilder(LoreDB(db_path))
+    p = cb.npc(replace(LAKESHIRE, mode=Mode.NPC, npc_id=436))
+    assert p.facts[0].startswith("Blackrock Outrunner, level 20-21")
+    assert p.messages[1]["content"].startswith("You are Blackrock Outrunner. Blackrock Outrunner, level 20-21")
 
 
 def test_inspect_prompt_has_two_images(db_path):
@@ -125,7 +177,8 @@ def test_inspect_prompt_has_two_images(db_path):
     p = cb.inspect(replace(LAKESHIRE, mode=Mode.INSPECT), img, img)
     content = p.messages[1]["content"]
     assert p.vision and [c["type"] for c in content] == ["text", "image_url", "image_url"]
-    assert "Lakeshire" in content[0]["text"]
+    assert "Lakeshire" in content[0]["text"] and "A lakeside town of the test." in content[0]["text"]
+    assert len(p.facts) <= 5 and not p.cache_key  # a fresh screenshot every time
 
 
 # ---- triggers -----------------------------------------------------------------------------------
@@ -186,6 +239,17 @@ def test_overlay_stream_lock_dismiss(qapp):
     assert o.click_through
 
 
+def test_overlay_linger_zero_stays_up(qapp):
+    from lorebook.ui.widgets import NarrativeOverlay
+
+    o = NarrativeOverlay(linger_seconds=0)
+    o.show_message("Lakeshire", "A quiet town.", note="1 of 3")
+    assert "1 of 3" in o.footer.text()
+    assert not wait_for(qapp, lambda: not o.isVisible(), 0.5)
+    o.dismiss()
+    assert wait_for(qapp, lambda: not o.isVisible(), 3)
+
+
 def test_quest_panel(qapp):
     from lorebook.ui.widgets import QuestLogPanel
 
@@ -232,7 +296,7 @@ def test_controller_npc_history_and_inspect(qapp, db_path, tmp_path):
         ctl.npc_say(npc_state, "What news?")
         assert wait_for(qapp, lambda: len(got) == 2)
         assert ctl.npc_history[382] == [("(greets them)", "Well met."), ("What news?", "Well met.")]
-        assert "Player: (greets them)\nMarshal Marris: Well met." in m.requests[1]["messages"][1]["content"]
+        assert "Player: (greets them)\nYou: Well met." in m.requests[1]["messages"][1]["content"]
         shot = np.zeros((1080, 1920, 3), np.uint8)
         ctl.on_trigger(Mode.INSPECT, replace(LAKESHIRE, mode=Mode.INSPECT, cursor_x=0.5, cursor_y=0.5), shot)
         assert wait_for(qapp, lambda: len(got) == 3)
@@ -246,7 +310,93 @@ def test_controller_reports_unreachable_model(qapp, db_path, tmp_path):
     ctl.narration_finished.connect(got.append)
     ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
     assert wait_for(qapp, lambda: got)
-    assert "The narrator is silent" in ctl.overlay.body.toPlainText()
+    # model down: the picked facts, plainly
+    assert ctl.overlay.body.toPlainText().startswith("• A lakeside town of the test.")
+    assert "The narrator is silent" in ctl.overlay.footer.text()
+    assert ctl.history[0]["text"].startswith("• A lakeside town")
+
+
+def test_controller_caches_by_prompt(qapp, db_path, tmp_path):
+    with MockLLM("Red roofs and a calm lake.") as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: got)
+        ctl.on_trigger(Mode.LOCATION, replace(LAKESHIRE, counter=2), None)
+        assert wait_for(qapp, lambda: len(got) == 2)
+        assert len(m.requests) == 1 and got[1] == "Red roofs and a calm lake."
+        assert m.requests[0]["max_tokens"] == 100
+
+
+def test_controller_trims_cut_off_reply(qapp, db_path, tmp_path):
+    with MockLLM("The lake is calm and the town is quiet tonight. Smoke rises beyond") as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: got)
+        want = "The lake is calm and the town is quiet tonight."
+        assert got == [want] and ctl.overlay.body.toPlainText() == want
+
+
+def test_controller_prewarms_new_subzone(qapp, db_path, tmp_path):
+    with MockLLM("A quiet town.", delay=0.01) as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_state(LAKESHIRE)  # entering the subzone narrates it in the background
+        assert wait_for(qapp, lambda: ctl.cache)
+        assert not ctl.overlay.isVisible() and not got
+        ctl.on_state(LAKESHIRE)  # same subzone: no second pre-warm
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: got)
+        assert got == ["A quiet town."] and len(m.requests) == 1
+
+
+def test_controller_adopts_running_prewarm(qapp, db_path, tmp_path):
+    with MockLLM("A quiet town by the lake.", delay=0.1) as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_state(LAKESHIRE)
+        assert wait_for(qapp, lambda: ctl._prewarm_buf)
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: got)
+        assert got == ["A quiet town by the lake."] and len(m.requests) == 1
+        assert ctl.overlay.body.toPlainText() == "A quiet town by the lake."
+
+
+def test_controller_shows_facts_while_model_is_slow(qapp, db_path, tmp_path):
+    with MockLLM("Late words.", first_delay=1.0) as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        ctl.cfg.fallback_seconds = 0.2
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: "• A lakeside town" in ctl.overlay.body.toPlainText(), 0.9)
+        assert wait_for(qapp, lambda: got)
+        assert ctl.overlay.body.toPlainText() == "Late words."
+
+
+def test_controller_recall_steps_back(qapp, db_path, tmp_path):
+    with MockLLM("Well met.") as m:
+        ctl = _controller(db_path, tmp_path, m.url)
+        ctl.recall()
+        assert "Nothing narrated yet" in ctl.overlay.body.toPlainText()
+        got = []
+        ctl.narration_finished.connect(got.append)
+        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        assert wait_for(qapp, lambda: got)
+        ctl.npc_say(replace(LAKESHIRE, mode=Mode.NPC, npc_id=382), "Hi")
+        assert wait_for(qapp, lambda: len(got) == 2)
+        ctl.overlay.hide()
+        ctl.recall()  # hidden: newest first
+        assert ctl.overlay.title.text() == "Marshal Marris" and "1 of 2" in ctl.overlay.footer.text()
+        ctl.recall()  # still up: one older
+        assert ctl.overlay.title.text() == "Lakeshire, Redridge Mountains" and "2 of 2" in ctl.overlay.footer.text()
+        ctl.recall()  # wraps to the newest
+        assert "1 of 2" in ctl.overlay.footer.text()
 
 
 def test_controller_hidden_target_message(qapp, db_path, tmp_path):

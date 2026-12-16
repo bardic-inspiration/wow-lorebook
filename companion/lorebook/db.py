@@ -54,6 +54,21 @@ CREATE TRIGGER IF NOT EXISTS lore_au AFTER UPDATE ON lore_entries BEGIN
     INSERT INTO lore_fts(rowid, title, summary, full_text) VALUES (new.id, new.title, new.summary, new.full_text);
 END;
 
+-- Hand-written fact cards (data/seed/fact_cards.json), one row per entity the card applies to.
+CREATE TABLE IF NOT EXISTS fact_cards (
+    entity_type  TEXT NOT NULL,      -- zone | subzone | dungeon | npc
+    entity_key   TEXT NOT NULL,      -- area ID or NPC ID
+    name         TEXT NOT NULL,
+    identity     TEXT NOT NULL,      -- one line: what this is
+    facts_json   TEXT NOT NULL,      -- short sourced facts, most telling first
+    mood_json    TEXT,               -- a few mood words
+    people_json  TEXT,               -- notable people
+    hook         TEXT,               -- what a traveller could do here, if anything
+    sources_json TEXT,               -- source page URLs
+    origin       TEXT,               -- authored
+    PRIMARY KEY (entity_type, entity_key)
+);
+
 CREATE TABLE IF NOT EXISTS quests (
     quest_id        INTEGER PRIMARY KEY,
     title           TEXT NOT NULL,
@@ -179,6 +194,20 @@ class LoreDB:
         return LoreHit(r["entity_type"], r["entity_key"], r["title"], r["summary"] or "", r["full_text"] or "",
                        r["source_url"])
 
+    def card(self, entity_type: str, entity_key: str | int) -> dict | None:
+        """The authored fact card for an entity, or None (also for databases built before cards)."""
+        try:
+            r = self.conn.execute("SELECT * FROM fact_cards WHERE entity_type=? AND entity_key=?",
+                                  (entity_type, str(entity_key))).fetchone()
+        except sqlite3.OperationalError:
+            return None
+        if r is None:
+            return None
+        return {"type": r["entity_type"], "key": r["entity_key"], "name": r["name"], "identity": r["identity"],
+                "facts": json.loads(r["facts_json"] or "[]"), "mood": json.loads(r["mood_json"] or "[]"),
+                "people": json.loads(r["people_json"] or "[]"), "hook": r["hook"] or "",
+                "sources": json.loads(r["sources_json"] or "[]"), "origin": r["origin"] or "authored"}
+
     # ---- quests / npcs ----------------------------------------------------------------------
     def quest(self, quest_id: int) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM quests WHERE quest_id=?", (quest_id,)).fetchone()
@@ -217,5 +246,10 @@ class LoreDB:
         return sorted(out, key=lambda t: t[2])
 
     def stats(self) -> dict:
-        return {t: self.conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-                for t in ("zones", "lore_entries", "quests", "npcs", "items", "objects")}
+        out = {}
+        for t in ("zones", "lore_entries", "fact_cards", "quests", "npcs", "items", "objects"):
+            try:
+                out[t] = self.conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+            except sqlite3.OperationalError:
+                out[t] = 0
+        return out
