@@ -1,0 +1,97 @@
+"""Minimal streaming client for llama.cpp `llama-server` (OpenAI-compatible /v1/chat/completions).
+
+Text prompts go to the text endpoint; Inspect prompts carry images as base64 data URLs, which
+llama-server accepts when it was started with a multimodal projector (--mmproj)."""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import urllib.error
+import urllib.request
+from typing import Callable, Iterator
+
+import numpy as np
+
+from .config import Endpoint
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+def image_part(img: np.ndarray, max_side: int = 1024, quality: int = 88) -> dict:
+    """RGB array -> OpenAI image_url content part (JPEG data URL, downscaled to max_side)."""
+    from PIL import Image
+
+    im = Image.fromarray(img.astype(np.uint8), "RGB")
+    if max(im.size) > max_side:
+        im.thumbnail((max_side, max_side))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=quality)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}
+
+
+class ChatClient:
+    def __init__(self, endpoint: Endpoint):
+        self.ep = endpoint
+
+    @property
+    def url(self) -> str:
+        base = self.ep.url.rstrip("/")
+        return base if base.endswith("/chat/completions") else base + "/v1/chat/completions"
+
+    def health(self) -> bool:
+        base = self.ep.url.rstrip("/").removesuffix("/v1/chat/completions")
+        try:
+            with urllib.request.urlopen(base + "/health", timeout=3) as r:
+                return r.status == 200
+        except Exception:
+            return False
+
+    def stream(self, messages: list[dict], cancelled: Callable[[], bool] = lambda: False,
+               **overrides) -> Iterator[str]:
+        """Yield content tokens as they arrive. Raises LLMError on HTTP or protocol errors."""
+        body = {"model": self.ep.model, "messages": messages, "stream": True,
+                "max_tokens": self.ep.max_tokens, "temperature": self.ep.temperature, **overrides}
+        req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", "Accept": "text/event-stream"})
+        try:
+            resp = urllib.request.urlopen(req, timeout=self.ep.timeout)
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:300]
+            raise LLMError(f"{exc.code} from {self.url}: {detail}") from exc
+        except (urllib.error.URLError, OSError) as exc:
+            raise LLMError(f"cannot reach {self.url}: {exc}") from exc
+        with resp:
+            ctype = resp.headers.get("Content-Type", "")
+            if "text/event-stream" not in ctype:
+                # Server ignored stream=true: return the whole message at once.
+                data = json.loads(resp.read())
+                text = data["choices"][0]["message"].get("content") or ""
+                if text:
+                    yield text
+                return
+            for raw in resp:
+                if cancelled():
+                    return
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == "[DONE]":
+                    return
+                try:
+                    chunk = json.loads(payload)
+                except json.JSONDecodeError:
+                    continue
+                if "error" in chunk:
+                    raise LLMError(str(chunk["error"]))
+                for choice in chunk.get("choices", []):
+                    tok = (choice.get("delta") or {}).get("content")
+                    if tok:
+                        yield tok
+
+    def complete(self, messages: list[dict], **overrides) -> str:
+        return "".join(self.stream(messages, **overrides))
