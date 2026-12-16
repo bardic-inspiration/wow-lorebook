@@ -110,7 +110,9 @@ checksum is rejected, never half-read. Full layout:
     plain bullet points until it does. If the model fails, the facts stay up
     with "The narrator is silent."
 - **LLM client** talks to `llama-server`'s OpenAI-compatible API, streaming
-  tokens (see D-7). Defaults: text on port 8080, vision on 8081.
+  tokens (see D-7). Defaults: one server on port 8080 for both,
+  running Gemma 4 E4B with `--reasoning off`; LFM3-Omni-2B is the light option
+  (see D-25).
 - **Overlays** (PyQt6): the narration panel fades in, streams, and stays
   `narrative_seconds` (default 30; 0 keeps it until dismissed) after it
   finishes; clicks pass through unless locked. The recall hotkey or tray item
@@ -124,7 +126,7 @@ checksum is rejected, never half-read. Full layout:
 - **Benchmark** (`python -m lorebook.bench`) sends the real prompts for the
   demo states to a running `llama-server` and reports time to first token,
   total time, tokens per second and reply length per mode, cold and, with
-  `--warm`, with llama-server's prompt cache on (see D-18, D-21).
+  `--warm`, with llama-server's prompt cache on (see D-18, D-24).
 - Settings live in `~/.wow-lorebook/config.toml` (`--write-config` creates it).
 
 ### Data
@@ -180,9 +182,6 @@ checksum is rejected, never half-read. Full layout:
 
 - Has the strip been read correctly on a real Windows display (scaling, HDR
   off, Windowed Fullscreen)? Not yet checked in game.
-- Which model is the default: LFM3-Omni-2B (twice as fast) or Gemma 4 E4B
-  (closer to the facts, better NPC lines)? Both fit next to the game on an
-  8 GB laptop GPU; measurements are in the README. The developer decides.
 - Do the Qt overlays stay on top and click-through over the game on Windows,
   and do the `pynput` hotkeys work while the game has focus?
 - Do the synthetic city district names match `GetSubZoneText()` in game, and

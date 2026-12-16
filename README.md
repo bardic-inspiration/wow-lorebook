@@ -106,14 +106,19 @@ corner (`/lore corner` in game, `--corner` here) and the colour settings above, 
 ### 3. Set up the local models
 
 The companion talks to llama.cpp's `llama-server` through its OpenAI-compatible API. By default it
-expects text on port 8080 and vision on port 8081.
+expects one server on port 8080 that answers both text and vision.
 
-Prompts are short (a few hundred tokens), so a small context is enough and leaves more VRAM for the
-game. One VLM can serve both text and vision; point both endpoints at the same port in the config.
+The default model is **Gemma 4 E4B** (Q4_0 GGUF with its `mmproj` projector), started with thinking
+off. **LFM3-Omni-2B** is the light option: twice the tokens per second and a little less VRAM, with
+plainer prose. Prompts are short (a few hundred tokens), so a 2048 context is enough and leaves more
+VRAM for the game.
 
 ```
-llama-server -m path\to\model.gguf --mmproj path\to\mmproj.gguf --port 8080 -c 2048 --parallel 1 -ngl 99
+llama-server -m path\to\gemma-4-E4B-it-Q4_0.gguf --mmproj path\to\mmproj.gguf --port 8080 -c 2048 --parallel 1 -ngl 99 --reasoning off
+llama-server -m path\to\LFM3-Omni-2B.gguf --mmproj path\to\mmproj.gguf --port 8080 -c 2048 --parallel 1 -ngl 99   # light option
 ```
+
+To run text and vision as two servers instead, set the `[vision]` URL in the config to the second one.
 
 Recent llama.cpp builds can also fetch a model and its projector for you with
 `llama-server -hf <user>/<repo>`. `-ngl 99` puts every layer on the GPU; lower it if you run out of
@@ -121,7 +126,7 @@ VRAM.
 
 Models tried so far, on an RTX 3070 Laptop GPU (8 GB) with the llama.cpp b13361 Vulkan build, one
 server for text and vision, `-c 2048 --parallel 1 -ngl 99`. Times are medians of 3 cold runs (first
-token / total); GPU memory is what `nvidia-smi` showed in use. No default is picked yet.
+token / total); GPU memory is what `nvidia-smi` showed in use.
 
 | Model | location | npc | npc-greet | inspect | Speed | GPU memory |
 |---|---|---|---|---|---|---|
@@ -136,11 +141,7 @@ it.
 **Thinking models** (Gemma 4, Qwen 3 and others) must not think before they answer: the thinking uses
 up the reply budget, and the narration comes out late or blank. The companion asks the chat template
 to turn thinking off; if the server thinks anyway, the companion stops at once and shows the facts
-with "The narrator is silent." Start such models with `--reasoning off` to be sure:
-
-```
-llama-server -m gemma-4-E4B-it-Q4_0.gguf --mmproj mmproj.gguf --port 8080 -c 2048 --parallel 1 -ngl 99 --reasoning off
-```
+with "The narrator is silent." That's why Gemma 4 is started with `--reasoning off` above.
 
 WoW Classic itself uses one to two GB of VRAM, so leave room for it on an 8 GB laptop card.
 
@@ -149,12 +150,13 @@ WoW Classic itself uses one to two GB of VRAM, so leave room for it on an 8 GB l
 With `llama-server` running, time each mode with the real prompts:
 
 ```
-python -m lorebook.bench --label 2B --url http://127.0.0.1:8080 --vision-url http://127.0.0.1:8080
+python -m lorebook.bench --label gemma4-e4b --warm
 ```
 
 It runs each mode (`location`, `npc`, `npc-greet`, `inspect`) three times and prints the median time
 to first token, total time, tokens per second and words, then one sample reply per mode. Run it again
-with the other model loaded and a different `--label` to compare. `--json out.json` saves the runs;
+with the light model loaded and `--label lfm-2b` to compare. `--url` and `--vision-url` point it at
+other servers. `--json out.json` saves the runs;
 `--modes location npc` picks modes; `--runs 5` changes the count.
 
 Plain runs are cold: llama-server's prompt cache is turned off, as for a place it hasn't seen. Add

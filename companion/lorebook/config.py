@@ -15,7 +15,7 @@ REPO = Path(__file__).resolve().parents[2]
 @dataclass
 class Endpoint:
     url: str
-    model: str = "local"
+    model: str = "gemma-4-E4B-it"  # a label; llama-server answers with whatever model it loaded
     max_tokens: int = 100  # ceiling per reply; narration prompts set their own budget (100) under it
     temperature: float = 0.7
     timeout: float = 120.0
@@ -28,10 +28,10 @@ class Config:
     corner: str = "topleft"
     monitor: int = 1
     poll_hz: float = 10.0
-    # llama.cpp `llama-server` endpoints (OpenAI-compatible). Text and vision can be one server
-    # (a VLM with --mmproj answers both) or two.
+    # llama.cpp `llama-server` endpoints (OpenAI-compatible). The default model, Gemma 4 E4B with its
+    # --mmproj, answers both text and vision from one server on :8080 (see D-25); they can be two.
     text: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8080"))
-    vision: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8081"))
+    vision: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8080"))
     # Narration
     fallback_seconds: float = 6.0  # show the picked facts as plain text if no reply has started by then (0 = off)
     prewarm: bool = True  # narrate a new subzone in the background so /lore loc answers at once

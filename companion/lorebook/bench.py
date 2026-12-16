@@ -1,7 +1,7 @@
 """Time the narrator against a running llama-server: first token, total time and speed per mode.
 
-    python -m lorebook.bench --label 2B                       # text server on :8080
-    python -m lorebook.bench --label 4B --url http://127.0.0.1:8080 --vision-url http://127.0.0.1:8080
+    python -m lorebook.bench --label gemma4-e4b               # the default: one server on :8080
+    python -m lorebook.bench --label lfm-2b --url http://127.0.0.1:8080 --vision-url http://127.0.0.1:8080
     python -m lorebook.bench --modes location npc --runs 5 --json bench-2b.json
     python -m lorebook.bench --warm                           # also time prompts llama-server has seen
 
@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--max-tokens", type=int, help="reply budget (default: the companion's, 100)")
     ap.add_argument("--warm", action="store_true", help="also time each prompt with llama-server's prompt cache on")
-    ap.add_argument("--label", default="", help="name for this model in the output, e.g. 2B")
+    ap.add_argument("--label", default="", help="name for this model in the output, e.g. gemma4-e4b")
     ap.add_argument("--json", help="also write the results to this file")
     ap.add_argument("--quiet", action="store_true", help="don't print the sample replies")
     args = ap.parse_args(argv)
