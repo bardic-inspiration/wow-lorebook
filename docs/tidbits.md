@@ -1,10 +1,9 @@
 # Tidbits
 
-The plan for deep-cut lore: short, sourced facts that tell players what the screen doesn't.
-Fact cards ([SPEC.md](../SPEC.md) "Data") describe a place; tidbits add what most players never
-read. Nothing here is built yet. Sample tidbits are in
-[`data/seed/tidbits_sample.json`](../data/seed/tidbits_sample.json); the choices behind this plan
-are in [`DECISIONS.md`](../DECISIONS.md) (D-23).
+Deep-cut lore: short, sourced facts that tell players what the screen doesn't. Fact cards
+([SPEC.md](../SPEC.md) "Data") describe a place; tidbits add what most players never read. This
+page covers where tidbits come from, the public and local builds, and how narration uses them.
+Choices behind it: [`DECISIONS.md`](../DECISIONS.md) D-23, D-27 and D-28.
 
 ## Sources
 
@@ -25,7 +24,8 @@ of much the same pages. No new site needs to be allowed.
 
 ## What makes a tidbit
 
-A tidbit is one or two sentences, in our own words, that:
+A tidbit is one or two sentences, either in our own words or quoted from the game (`quote` = 1,
+with `context` saying who says it or where it is written), that:
 
 - **adds** to what the player can see: it doesn't restate the zone, the fact card, or the text of
   a quest the player has open;
@@ -41,46 +41,114 @@ A tidbit is one or two sentences, in our own words, that:
 Out-of-character facts (developer jokes, cut content, map shapes) are not tidbits: they break
 immersion.
 
+## Public and local builds
+
+Tidbits taken from Blizzard's game text stay on each player's own machine (D-27):
+
+| Build | Made by | Tidbits | Share it? |
+|---|---|---|---|
+| **public** | `scripts/build_db.py`; the GitHub release | From the wiki only: every "In the RPG" section of a page the build scraped (`wiki_rpg`, era `rpg`), and the hand-written wiki tidbits in [`data/seed/tidbits.json`](../data/seed/tidbits.json) | Yes |
+| **local** | `scripts/local_tidbits.py` on a public database, or `scripts/build_db.py --local` | The public ones, plus game text: the hand-written tidbits drawn from it, and quotations picked automatically from the dump | No: keep it on your machine |
+
+A tidbit counts as game text when its `source_kind` is `quest_text`, `book`, `npc_line` or
+`item_text`, its licence names Blizzard, or it is a quote. A public build fails if any such row got
+in, and the database records its mode in `meta` (`build` = `public` or `local`). To check a
+database before publishing it:
+
+```sh
+cd companion && python -m lorebook.ingest.tidbits --verify ../data/lorebook.sqlite --public
+```
+
+It exits non-zero for a local build, or for a database marked public that holds game text.
+
+Rewriting game-text tidbits in our own words for the public build is left for later (D-27).
+
+### Making a local build
+
+From the repo root, with the public `data/lorebook.sqlite` in place (the release asset, or your
+own `scripts/build_db.py` run):
+
+```sh
+python scripts/local_tidbits.py                          # changes data/lorebook.sqlite in place
+python scripts/local_tidbits.py --out data/lorebook-local.sqlite   # or writes a copy
+```
+
+The first run downloads the pinned cmangos/classic-db dump (13 MB, commit `9f8848e`) into
+`.sources/classic-db/` and checks its SHA-256; later runs reuse it. It needs no Lua, Questie export
+or wiki cache, and takes about ten seconds. Point the companion at the result with `db_path` in its
+config if you wrote a copy.
+
+### Quotes picked from the game text
+
+[`lorebook/ingest/gametext.py`](../companion/lorebook/ingest/gametext.py) reads the dump and
+picks, for entities in the lore database:
+
+| From | Attached to | Obscurity | Kept |
+|---|---|---|---|
+| Quest completion text (seen only by players who finish the quest) | The NPC who ends the quest | 2 | 3 per NPC |
+| Gossip (seen only by players who talk to the NPC) | That NPC | 1 | 2 per NPC |
+| A sentence naming a zone or subzone in a book, letter or item text, or in a quest from another zone | That place | 3 | 4 per place |
+
+A sentence qualifies when it is 40 to 240 characters, ends a sentence, carries no `$` code or
+number, names something (a proper noun after its first word), and isn't an instruction ("Bring…",
+"Speak to…") or shop and reward talk. The best-scoring sentences win: more names, a length near
+130 characters. Quests in the same zone as a place are skipped for it, since players there read
+them anyway. The same dump and database always give the same quotes.
+
 ## Storage
 
-A new table next to `fact_cards`, built from a seed file like the sample:
+The `tidbits` table, next to `fact_cards` (schema in
+[`lorebook/ingest/tidbits.py`](../companion/lorebook/ingest/tidbits.py)):
 
 ```sql
 CREATE TABLE tidbits (
-    id              TEXT PRIMARY KEY,   -- stable slug, e.g. 'lakeshire-effsee'
-    entity_type     TEXT NOT NULL,      -- zone | subzone | npc | object | item
-    entity_key      TEXT NOT NULL,      -- area ID, NPC ID, ... as in fact_cards
-    text            TEXT NOT NULL,      -- one or two sentences, our own words
+    id              TEXT PRIMARY KEY,   -- stable slug: 'lakeshire-...', 'rpg-subzone-69', 'gt-...'
+    entity_type     TEXT NOT NULL,      -- zone | dungeon | subzone | npc
+    entity_key      TEXT NOT NULL,      -- area ID or NPC ID, as in fact_cards
+    text            TEXT NOT NULL,      -- one or two sentences
     source_kind     TEXT NOT NULL,      -- quest_text | book | npc_line | item_text | wiki_rpg | wiki_history
     source_ref      TEXT NOT NULL,      -- row or section: 'quest 131', 'page_text 797'
     source_url      TEXT NOT NULL,
     license         TEXT NOT NULL,
-    era             TEXT NOT NULL,      -- classic | rpg | later
-    era_note        TEXT,               -- why a tidbit is 'later'
+    era             TEXT NOT NULL,      -- classic | rpg ('later' tidbits are never built)
     obscurity       INTEGER NOT NULL,   -- 1..3
-    source_quest_id INTEGER             -- quest whose text this comes from, if any
+    source_quest_id INTEGER,            -- quest whose text this comes from, if any
+    context         TEXT,               -- for quotes: who says it, or where it is written
+    quote           INTEGER NOT NULL DEFAULT 0  -- 1: the game's own words
 );
 CREATE INDEX tidbits_entity ON tidbits(entity_type, entity_key);
 ```
 
-Writing tidbits: a script lists candidate game text for a zone (books and speech that mention its
-places and NPCs, quests given or ended there, and quests elsewhere that name it), and the wiki's
-notes and RPG sections from the cache. A Duet session then writes the tidbits from those
-candidates, as with fact cards, checking each against the zone's fact card so it adds something.
+Hand-written tidbits live in [`data/seed/tidbits.json`](../data/seed/tidbits.json): written in a
+Duet session from candidate game text and wiki sections, each checked against the place's fact
+card so it adds something. RPG tidbits from the wiki are dropped when the page they come from no
+longer backs that entity's lore.
 
 ## Narration
 
-Each narration stays two or three sentences. The picker adds **one** tidbit, at most, to the
-prompt, beside the fact card's identity line and what is on screen:
+Each narration stays two or three sentences. The picker
+([`lorebook/tidbitpick.py`](../companion/lorebook/tidbitpick.py)) adds **one** tidbit, at most, to
+the Location and NPC prompts (Inspect has none), in place of one fact:
 
-1. Collect tidbits for the target NPC, then the subzone, then the zone.
+1. Collect tidbits for the NPC and the subzone (NPC chat), or the subzone and the zone or dungeon
+   (Location).
 2. Drop `later` tidbits, and any whose `source_quest_id` is in the player's active quest list
    (the strip sends 20), since the player can read that text now.
-3. Drop tidbits used in the last 20 narrations, kept in a small seen list on disk.
-4. Pick the highest obscurity left; break ties by the one seen least recently, then by ID, so the
-   choice stays deterministic.
-5. If none is left, narrate from the fact card alone, as now.
+3. Drop tidbits shown in the last `tidbit_memory` narrations (default 20), kept in a small seen
+   list on disk (`tidbits_seen_path`).
+4. Pick the highest obscurity left; break ties by the one seen least recently, then the most
+   specific (NPC, then subzone, then zone), then by ID, so the choice stays deterministic.
+5. If none is left, narrate from the fact card alone.
 
-The prompt gives the model the tidbit as a fact to weave in, after one clause of what the player
-sees, for example: "Lakeshire's docks are quiet. Dockmaster Baren swears the murlocs came up from
-the sea because something frightened them." The model may reword the tidbit but not add to it.
+A tidbit counts as seen only when its narration is shown (or its plain-text fallback), not when the
+prompt is built, so a prewarmed narration and the request that follows pick the same one and the
+cache still matches. Its source URL joins the narration's sources, and the fallback text lists it.
+
+The prompt tells the model how to use it:
+
+- our words: "A deep cut (work it into one sentence; you may reword it but add nothing)";
+- RPG: "A tale travellers tell (work it in as hearsay…)";
+- a quote, narrated: "A deep cut, from the book "…": "…" (retell it in a few words of your own;
+  add nothing)";
+- a quote, in NPC chat when the NPC said it: "Something you have said before (you may echo it, in
+  a few words)".

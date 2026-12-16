@@ -17,6 +17,55 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-28 — How tidbits are built and picked
+
+`2026-12-16` · #8 · Accepted
+
+**Decision:** Local builds quote game text automatically from the
+cmangos/classic-db dump pinned at commit `9f8848e` (checked by SHA-256):
+quest completion text for the NPC who ends the quest (obscurity 2, 3 per
+NPC), gossip for its NPC (obscurity 1, 2 per NPC), and sentences naming a
+zone or subzone in books, item texts and other zones' quests (obscurity 3, 4
+per place). Sentences must carry a name, no `$` code or number, and no
+instruction or shop and reward talk. Quotes keep the game's words and say who
+says them or where they are written. Public builds take one tidbit from every
+scraped wiki page with an "In the RPG" section (era `rpg`, obscurity 3).
+`scripts/local_tidbits.py` turns a public database (the release) into a
+local one, so players need nothing but the repo and Python. Narration adds at
+most one tidbit, picked by obscurity, then least recently seen, then the most
+specific entity, then ID; open quests' text and the last `tidbit_memory` (20)
+tidbits shown are skipped, and a tidbit counts as seen only when its
+narration is shown.
+
+**Why:** The deep-cut task found game text the best source, and hand-writing
+tidbits for every zone would take long; automatic quotes give about 3,000
+tidbits across the covered world in seconds, and quoting rather than
+paraphrasing keeps the model from adding to them. Marking a tidbit seen only
+when shown keeps prewarm and the prompt cache in step with what is asked.
+
+**Considered:** Hand-written tidbits only (too slow for full coverage, kept
+as a seed for the best ones); wiki Notes and Trivia sections (mostly
+out-of-character or later-era facts); marking a tidbit seen when its prompt
+is built (a prewarm would use it up before the player asks).
+
+## D-27 — Game-text tidbits stay in local builds
+
+`2026-12-16` · #8 · Accepted
+
+**Decision:** Tidbits taken from Blizzard's game text (quest text, books,
+NPC speech, item text) are made only in local builds, on each player's own
+machine. The public database and the GitHub release leave them out, and
+the build and `--verify` prove it. Wiki tidbits (CC BY-SA, credited) go in
+the public build. Rewriting game-text tidbits in our own words for the public
+build is left for later. Reif's words: "Local builds. We can approach the
+rewrite later."
+
+**Why:** The game text is Blizzard's; cmangos ships it under a fair-use,
+non-commercial claim, which a published database shouldn't lean on.
+
+**Considered:** Shipping game-text tidbits in the release (answered no);
+rewriting them in our own words now (deferred).
+
 ## D-26 — Fact cards for the test set
 
 `2026-12-16` · #6 · Accepted

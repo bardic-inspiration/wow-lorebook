@@ -92,6 +92,13 @@ checksum is rejected, never half-read. Full layout:
   - *NPC chat:* the NPC's card (up to 4 facts), up to 2 quest lines between
     them and the player, 2 quotes for voice, the last 2 exchanges with this
     NPC, and the player's line.
+  - *Tidbit:* Location and NPC chat add at most one tidbit (Location gives up
+    one fact for it). The picker takes the most obscure tidbit of the NPC and
+    subzone (NPC chat) or the subzone and zone (Location), skipping text from
+    the player's open quests and tidbits shown in the last `tidbit_memory`
+    narrations; a tidbit counts as shown only when its narration is. Its
+    source joins the narration's sources. See D-28 and
+    [`docs/tidbits.md`](docs/tidbits.md) "Narration".
   - *Inspect:* up to 5 place facts with a tight and a wide screenshot crop,
     sent to the vision model.
   Every prompt asks for 2 or 3 short sentences (Inspect: 2).
@@ -147,6 +154,17 @@ checksum is rejected, never half-read. Full layout:
   the build drops their lore. Entities without a card get one at query time:
   NPCs from their Questie record and the first sentences of their lore, places
   from the first sentences of their lore, quests from their objectives.
+- **Tidbits** are short, sourced deep cuts in the `tidbits` table, tied to a
+  zone, subzone or NPC, with an era and an obscurity of 1 to 3. A **public**
+  build (`build_db.py`, the release) holds only tidbits from the wiki: every
+  "In the RPG" section of a scraped page, and the hand-written wiki tidbits in
+  `data/seed/tidbits.json`. A **local** build (`scripts/local_tidbits.py`, or
+  `build_db.py --local`), made on the player's own machine, adds tidbits from
+  Blizzard's game text: the hand-written ones drawn from it, and quotations
+  picked from a pinned cmangos/classic-db dump. A public build fails if any
+  game text got in; the database records its mode in `meta`, and
+  `python -m lorebook.ingest.tidbits --verify` checks it. See D-27, D-28 and
+  [`docs/tidbits.md`](docs/tidbits.md).
 - **Coverage list:** `data/seed/coverage.json` names the zones that get wiki
   lore, grouped in sets (`prototype`, `test`), and the per-zone page limit for
   NPCs. Adding a zone is one entry there; `build_db.py --scrape` reads it
@@ -177,6 +195,8 @@ checksum is rejected, never half-read. Full layout:
 - **INV-3** — The scraper obeys warcraft.wiki.gg's robots.txt, waits between
   requests, and stores the source URL of every entry.
 - **INV-4** — A secret value is never read; it is replaced by 0 and a flag.
+- **INV-5** — A database built as public holds no tidbit taken from
+  Blizzard's game text; the build fails rather than write one (see D-27).
 
 ## Open questions
 
@@ -197,6 +217,10 @@ checksum is rejected, never half-read. Full layout:
 - Fact cards skip Season of Discovery pages, but Forever includes some of that
   content (the wiki says the "Rift Away" chain is open to all classes there).
   Which Season of Discovery NPCs and places should get cards?
-- Can a published `lorebook.sqlite` carry tidbits written from Blizzard's game text (quest text,
-  books), or should tidbits from game text stay in local builds only? See
-  [`docs/tidbits.md`](docs/tidbits.md) "Sources".
+- Game text reaches the public side in two other places: the 24 hand-written
+  game-text tidbits in `data/seed/tidbits.json` (our words, kept in git but
+  left out of public builds), and the quest objective text from Questie and
+  NPC quotes from the wiki that the public database already carries. Does the
+  local-only rule (D-27) reach those too?
+- How should game-text tidbits be rewritten in our own words for the public
+  build (D-27 leaves this for later)?

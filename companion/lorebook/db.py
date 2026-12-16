@@ -208,6 +208,17 @@ class LoreDB:
                 "people": json.loads(r["people_json"] or "[]"), "hook": r["hook"] or "",
                 "sources": json.loads(r["sources_json"] or "[]"), "origin": r["origin"] or "authored"}
 
+    def tidbits(self, entity_types: Iterable[str], entity_key: str | int) -> list[dict]:
+        """Tidbits for an entity, in ID order ([] for databases built before tidbits)."""
+        types = list(entity_types)
+        try:
+            rows = self.conn.execute(
+                f"SELECT * FROM tidbits WHERE entity_type IN ({','.join('?' * len(types))}) AND entity_key=? "
+                "ORDER BY id", (*types, str(entity_key))).fetchall()
+        except sqlite3.OperationalError:
+            return []
+        return [dict(r) for r in rows]
+
     # ---- quests / npcs ----------------------------------------------------------------------
     def quest(self, quest_id: int) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM quests WHERE quest_id=?", (quest_id,)).fetchone()
@@ -247,7 +258,7 @@ class LoreDB:
 
     def stats(self) -> dict:
         out = {}
-        for t in ("zones", "lore_entries", "fact_cards", "quests", "npcs", "items", "objects"):
+        for t in ("zones", "lore_entries", "fact_cards", "tidbits", "quests", "npcs", "items", "objects"):
             try:
                 out[t] = self.conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
             except sqlite3.OperationalError:
