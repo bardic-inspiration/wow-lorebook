@@ -19,7 +19,38 @@ wiki lore, authored fact cards, synthetic subzones Questie lacks, and resolution
 
 ## Covered now
 
-Run `python scripts/coverage.py --db data/lorebook.sqlite` for current counts.
+Counts from `python scripts/coverage.py` on the build of 2026-12-16. Subzones and NPCs are
+those Questie places in the zone; NPC pages are capped at 40 a zone.
+
+| Zone | Lore | Card | Subzones (lore / cards) | NPCs (lore / cards) |
+|---|---|---|---|---|
+| Redridge Mountains | yes | yes | 16 (16 / 16) | 145 (39 / 39) |
+| Blackfathom Deeps | yes | yes | 5 (5 / 5) | 65 (39 / 39) |
+| Elwynn Forest | yes | yes | 27 (24 / 24) | 223 (31 / 31) |
+| Teldrassil | yes | yes | 25 (18 / 18) | 162 (37 / 37) |
+| Durotar | yes | yes | 30 (29 / 29) | 205 (36 / 36) |
+| Tirisfal Glades | yes | yes | 28 (28 / 28) | 271 (33 / 33) |
+| Stormwind City | yes | yes | 10 (9 / 9) | 328 (39 / 39) |
+| Orgrimmar | yes | yes | 6 (6 / 6) | 261 (38 / 38) |
+| Undercity | yes | yes | 9 (7 / 7) | 236 (39 / 39) |
+| Westfall | yes | yes | 20 (18 / 18) | 136 (32 / 32) |
+| The Barrens | yes | yes | 44 (36 / 36) | 382 (36 / 36) |
+| Stranglethorn Vale | yes | yes | 45 (43 / 43) | 313 (39 / 39) |
+| The Deadmines | yes | yes | 3 (2 / 2) | 25 (21 / 21) |
+| Wailing Caverns | yes | yes | 0 (0 / 0) | 24 (19 / 19) |
+| Ragefire Chasm | yes | yes | 0 (0 / 0) | 12 (11 / 11) |
+| Scarlet Monastery | yes | yes | 0 (0 / 0) | 41 (34 / 34) |
+| Blackrock Depths | yes | yes | 0 (0 / 0) | 28 (18 / 18) |
+| Molten Core | yes | yes | 0 (0 / 0) | 54 (39 / 38) |
+
+| Classic-era world | Total | With wiki or seed lore | With an authored card |
+|---|---|---|---|
+| Zones and instances | 75 | 18 | 18 |
+| Subzones | 1037 | 241 | 241 |
+| NPCs | 12294 | 580 | 579 |
+
+The database holds 839 wiki lore entries and 838 fact card rows, and all 38 fixtures resolve.
+Rerun the script after a build for current counts.
 
 ## Plan for the whole world
 
@@ -32,11 +63,12 @@ pages, under two hours. Every NPC would be about 13,000 pages, five to six hours
 
 **Fact cards** are the slow part: they are written from each page by hand (D-15). Cards for every
 zone and subzone are about 1,100; NPC cards come for the NPCs with real wiki lore, and the rest
-get a card built at query time from Questie data.
+get a card built at query time from Questie data. The test set's 720 new cards took six batches
+written side by side in one session, so the rest of the world is roughly four more sessions like it.
 
 Proposed waves, each one an edit to the coverage list plus fixtures and cards:
 
-1. **Test set** (this change): 18 places covering both factions, cities, dungeons and a raid.
+1. **Test set** (done): 18 places covering both factions, cities, dungeons and a raid.
 2. **The other starting zones and capitals:** Dun Morogh, Mulgore, Ironforge, Darnassus, Thunder
    Bluff, each city with its districts.
 3. **Levels 10 to 30:** Darkshore, Loch Modan, Silverpine Forest, Ashenvale, Stonetalon Mountains,
