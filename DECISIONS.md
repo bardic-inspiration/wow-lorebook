@@ -133,7 +133,7 @@ template, not the endpoint).
 
 ## D-23 — Deep-cut tidbits from game text, in their own table
 
-`2026-12-16` · #8 · Accepted
+`2026-12-16` · #PR · Accepted
 
 **Decision:** Narration adds at most one "tidbit" per line: a short, sourced fact the player is
 unlikely to have read, kept in a new `tidbits` table beside `fact_cards`. The main source is the
