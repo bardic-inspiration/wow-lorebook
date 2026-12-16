@@ -17,9 +17,22 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-14 — Commit straight to `main`
+
+`2026-12-16` · direct commit · Accepted
+
+**Decision:** Changes commit directly to `main` after a local green `check`.
+PRs are optional, and the agent merges its own. The PR template is removed.
+
+**Why:** The developer asked to keep the process lite for a one-developer,
+one-agent repo; a PR per change added steps with no reviewer to read them.
+
+**Considered:** Squash-merged PRs with a required CI check (D-13), dropped as
+too heavy for now.
+
 ## D-13 — Adopt the lite repo template
 
-`2026-12-16` · #1 · Accepted
+`2026-12-16` · #1 · Partly superseded by D-14
 
 **Decision:** The repo follows the lite template (`AGENTS.md`, `SPEC.md`,
 `DECISIONS.md`, one `check` gate in CI, squash-merged PRs). The template's own

@@ -5,13 +5,10 @@ Code loads only this file on its own, so it imports the guide here:
 
 @AGENTS.md
 
-## Watching PRs
+## Pushing
 
-After opening a PR, subscribe to its activity (`subscribe_pr_activity`) and
-end the turn; CI results and review comments wake the session. Fix red CI on
-the same branch. Unsubscribe once the PR is merged or closed. Don't watch a
-spike's draft PR. Without that tool (a local session), run
-`gh pr checks <number> --watch` before handing back.
+Run `scripts/check.sh`, then commit and push to `main`. If you opened a PR
+instead, merge it yourself once `check` is green.
 
 ## Configuration
 

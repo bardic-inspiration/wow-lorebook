@@ -22,7 +22,7 @@ Location also fires on its own when you enter a new subzone, at most once every 
   [`docs/spec/protocol.md`](docs/spec/protocol.md).
 - [`DECISIONS.md`](DECISIONS.md) records what was decided, and why.
 - [`AGENTS.md`](AGENTS.md) is how work is done — read it first.
-- Every change lands through a PR with a green `check`.
+- Changes commit straight to `main` once `check` passes locally.
 
 ```
 addon/WoWLorebook/      Lua addon (Protocol.lua encoder, Core.lua events, strip, slash commands)

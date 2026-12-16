@@ -12,8 +12,8 @@ just the chat.
 
 | File | Holds | Update it when |
 |---|---|---|
-| [`SPEC.md`](SPEC.md) | The design: purpose, concepts, behavior, open questions. Present tense. | The design changes — in the same PR as any code that follows from it. |
-| [`DECISIONS.md`](DECISIONS.md) | A log of decisions that were acted on, and why. | In every PR that acts on a decision. |
+| [`SPEC.md`](SPEC.md) | The design: purpose, concepts, behavior, open questions. Present tense. | The design changes — in the same commit as any code that follows from it. |
+| [`DECISIONS.md`](DECISIONS.md) | A log of decisions that were acted on, and why. | In every change that acts on a decision. |
 | `README.md` | What the project is, and how to run it. | Setup or the one-paragraph pitch changes. |
 | `AGENTS.md` | This guide. | The way of working changes. |
 
@@ -28,14 +28,15 @@ the index.
   once answered, write the answer into the spec (and `DECISIONS.md` if it was
   a real choice) before building on it.
 - **Spec and code agree on `main`.** A change to behavior updates `SPEC.md`
-  in the same PR. If they disagree, one of them is wrong — fix that one.
-- **Every PR records the decisions it acts on** in `DECISIONS.md`,
+  in the same commit. If they disagree, one of them is wrong — fix that one.
+- **Every change records the decisions it acts on** in `DECISIONS.md`,
   including ones settled in chat (Recording decisions, below). A decision
   that lives only in a chat is lost.
-- **One concern per PR.** Out-of-scope ideas go in a follow-up issue or the
-  spec's open questions, not into the current change and not into a `TODO`.
-- **`check` is green before merging.** Never skip, disable, or weaken a test
-  to get there.
+- **One concern per change.** Out-of-scope ideas go in a follow-up issue or
+  the spec's open questions, not into the current change and not into a
+  `TODO`.
+- **`check` is green before pushing to `main`.** Never skip, disable, or
+  weaken a test to get there.
 
 ## Working loop
 
@@ -43,15 +44,15 @@ the index.
    entries in `DECISIONS.md`.
 2. **Shape it if it's fuzzy.** Use the `ask-me` skill to form intent, or
    `grill-me` to stress-test a plan. Write what comes out into the spec.
-3. **Branch from `main`.** Use `type/short-description` (`feat/login-form`),
-   or the branch name your agent platform assigns.
+3. **Work on `main`.** Small changes commit straight to `main`. Use a
+   branch and PR only when a change is large or you want a second look.
 4. **Build, with tests.** Behavior that's settled ships with tests; writing
    the test first is the default.
 5. **Run `check`** (Commands, below).
 6. **Record decisions.** Add a `DECISIONS.md` entry for each decision this
    change acts on (Recording decisions, below).
-7. **Open a PR** with a clear title and description (below). Fix CI if it
-   goes red. The developer merges.
+7. **Commit and push** with a clear message (below). If you used a PR,
+   merge it yourself once `check` is green.
 
 Changing only Markdown? Skip steps 4–5; step 6 still applies.
 
@@ -68,39 +69,38 @@ spike PR.
 ## Recording decisions
 
 Decisions get made in chat, in interviews (`ask-me`, `grill-me`), and while
-building. The chat is gone when the session ends, so **the PR that acts on a
-decision records it** in [`DECISIONS.md`](DECISIONS.md), in the same PR.
+building. The chat is gone when the session ends, so **the change that acts
+on a decision records it** in [`DECISIONS.md`](DECISIONS.md), in the same
+commit.
 
 - **Acted on → recorded.** If a decision shapes the change — the code, the
-  spec, or the way of working — it gets an entry, and the PR lists its ID.
+  spec, or the way of working — it gets an entry, and the commit message
+  lists its ID.
 - **Not acted on → discarded.** A decision talked through but not acted on
   isn't logged. If it still matters, it becomes an open question in
-  `SPEC.md` or a follow-up issue; it's recorded when some later PR acts on it.
-- **Before opening a PR,** review the session for decisions that shaped the
+  `SPEC.md` or a follow-up issue; it's recorded when some later change acts
+  on it.
+- **Before committing,** review the session for decisions that shaped the
   change, small ones included: a choice between alternatives, a constraint
   the developer stated, something dropped or deferred. When unsure, record
   it — an entry is cheap; a lost reason isn't.
 
 Entries are short: what was decided, why, what else was considered, and the
-PR that acted on it. Newest at the top. Never edit an old entry's
+commit or PR that acted on it. Newest at the top. Never edit an old entry's
 substance — supersede it with a new one and mark the old one
 `Superseded by D-n`. The spec states the outcome; a rule that needs
 explaining can point to its entry (`See D-4.`).
 
-## Pull requests and commits
+## Commits
 
-PRs land by **squash merge**, so the PR title becomes the commit subject on
-`main` and the description becomes its body.
+Commits go straight to `main`; no PR is needed. A branch and PR is optional,
+for a large change or a spike, and you merge it yourself (squash merge).
 
-- **Title:** a [Conventional Commits](https://www.conventionalcommits.org/)
+- **Message subject:** a [Conventional Commits](https://www.conventionalcommits.org/)
   subject — `type(scope): imperative subject`, ≤ 72 characters. Types:
   `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`.
-- **Description:** fill in the
-  [template](.github/pull_request_template.md) — what and why, the
-  decisions recorded, how it was tested. Delete the guidance comments.
-- **Branch commits** don't reach `main`; any message that says what the step
-  did is fine. Don't force-push a branch you've pushed — merge `main` in to
-  catch up.
+- **Body:** what and why, the decision IDs it acts on, how it was tested.
+- **Never force-push `main`.** If `main` moved, pull and rebase or merge.
 
 ## Documentation style
 
@@ -123,5 +123,5 @@ PRs land by **squash merge**, so the PR title becomes the commit subject on
 | Run the project | `cd companion && python -m lorebook.app` (no game or model: `--demo location` with `python -m lorebook.mockllm` running) |
 
 `check` runs everything a change must pass — lint, format check, typecheck,
-tests, whatever the stack has — and never modifies files. CI runs the same
-command, so green locally means green in CI.
+tests, whatever the stack has — and never modifies files. Run it before
+pushing. GitHub Actions also runs it on pushes to `main` as a backstop.

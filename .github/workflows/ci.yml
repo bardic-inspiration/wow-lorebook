@@ -1,4 +1,4 @@
-# CI — the merge gate. Runs `check` (AGENTS.md "Commands") on every PR and
+# CI — a backstop. Runs `check` (AGENTS.md "Commands") on every PR and
 # every push to main. Add checks to `check`, not here, so local and CI agree.
 
 name: CI
