@@ -10,7 +10,8 @@ fi
 
 cd "${CLAUDE_PROJECT_DIR:-.}"
 
-# TEMPLATE: install dependencies here once the stack is chosen. The
-# container is cached once this hook completes, so prefer the install form
-# that reuses what's already there (e.g. `npm install` over `npm ci`). Keep it
-# idempotent and non-interactive.
+if ! command -v lua5.1 >/dev/null 2>&1; then
+  SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+  $SUDO apt-get install -y -qq lua5.1 >/dev/null || echo "session-start: could not install lua5.1" >&2
+fi
+python -m pip install -q -e "./companion[dev]"

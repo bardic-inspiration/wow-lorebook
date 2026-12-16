@@ -2,8 +2,9 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash({{CHECK_CMD}})",
-      "Bash({{TEST_CMD}}:*)",
+      "Bash(scripts/check.sh)",
+      "Bash(python -m pytest:*)",
+      "Bash(lua5.1 addon/tests/test_addon.lua:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
