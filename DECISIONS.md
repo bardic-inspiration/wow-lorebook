@@ -19,7 +19,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 
 ## D-31 — Coverage waves 2 and 3: Classic-era state only
 
-`2026-12-16` · Accepted
+`2026-12-16` · #11 · Accepted
 
 **Decision:** The coverage list gains waves 2 and 3 of the plan in
 [`docs/coverage.md`](docs/coverage.md): the remaining starting zones and
@@ -41,7 +41,7 @@ four dungeons sit in these levels and were cached in the same scrape.
 
 ## D-30 — Derivative lore, marked and cited
 
-`2026-12-16` · Accepted
+`2026-12-16` · #11 · Accepted
 
 **Decision:** Lore we extrapolate in our own words is allowed, as tidbits of
 `source_kind` `derivative`. A derivative tidbit joins facts from its cited
