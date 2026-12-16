@@ -17,6 +17,51 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-31 — Coverage waves 2 and 3: Classic-era state only
+
+`2026-12-16` · #11 · Accepted
+
+**Decision:** The coverage list gains waves 2 and 3 of the plan in
+[`docs/coverage.md`](docs/coverage.md): the remaining starting zones and
+capitals, and the level 10 to 30 zones with their four dungeons (18 places).
+Cards and tidbits keep only the Classic-era state: where a wiki page now
+describes a Cataclysm rework, a flood or a Season of Discovery addition, only
+its earlier material is used, and SoD-only pages go in `skip_sources`. A wiki
+page shared by subzones of two zones (a pass or tunnel between them) gets one
+card worded for both, since a card applies to every entity from its source
+page. Ironforge's and Darnassus's districts are added as `extra_subzones`,
+named as their wiki pages name them.
+
+**Why:** Reif asked to keep pushing toward full game-world coverage; the
+waves follow the order already planned. The addon narrates Classic, so
+later-expansion lore would describe a world players can't see.
+
+**Considered:** Writing only the zones and leaving dungeons for later: the
+four dungeons sit in these levels and were cached in the same scrape.
+
+## D-30 — Derivative lore, marked and cited
+
+`2026-12-16` · #11 · Accepted
+
+**Decision:** Lore we extrapolate in our own words is allowed, as tidbits of
+`source_kind` `derivative`. A derivative tidbit joins facts from its cited
+wiki pages or draws out what they imply (a connection between two places, a
+consequence of a stated fact, what a traveller would notice there), but never
+adds an event, person, date or relationship the sources don't state. Each
+one names its basis in `source_url` and `source_ref`, so it can be checked;
+the build refuses one that doesn't. It is public (the wiki is CC BY-SA and
+the words are ours) and is told apart from stated facts by its kind. Fact
+cards stay what a page states, distilled.
+
+**Why:** Reif, in chat: "Writing derivative content is OK. Don't make up
+events that didn't happen, but extrapolation is good." Tidbits are already
+the channel for deep cuts, one at a time, with a source each; keeping cards
+to stated facts leaves the narration's base checkable.
+
+**Considered:** A `derived` list on fact cards: it would mix extrapolation
+into every narration and need a schema and prompt change; left for later if
+narration needs it.
+
 ## D-29 — No game text on the public side
 
 `2026-12-16` · #9 · Accepted

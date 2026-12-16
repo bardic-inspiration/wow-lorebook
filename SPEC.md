@@ -162,7 +162,9 @@ checksum is rejected, never half-read. Full layout:
   `build_db.py --local`), made on the player's own machine, adds tidbits from
   Blizzard's game text: the hand-written ones drawn from it (kept out of git,
   in `data/local/tidbits.json`), and quotations picked from a pinned
-  cmangos/classic-db dump. See D-27, D-28 and
+  cmangos/classic-db dump. Wiki tidbits include **derivative** ones
+  (`source_kind` `derivative`): our own extrapolation from cited pages,
+  never new events, each naming its basis (see D-30). See D-27, D-28 and
   [`docs/tidbits.md`](docs/tidbits.md).
 - **Game text** — Blizzard's own words — stays out of everything public: the
   repo, the release and any public build (see D-29). A public build has no

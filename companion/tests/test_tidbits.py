@@ -133,6 +133,18 @@ def test_public_ingest_leaves_game_text_out(public_db):
     assert tidbits.main(["--verify", str(public_db), "--public"]) == 0
 
 
+def test_derivative_tidbits_are_public_and_cite_their_basis(public_db):
+    conn = connect(public_db)
+    ours = tb("derived-lake", "subzone", 69, "Our own reading of the sources.", kind="derivative", era="classic")
+    assert tidbits.is_derivative(ours) and not tidbits.is_game_text(ours)
+    assert tidbits.ingest(conn, [ours], local=False)[0] == 1
+    row = conn.execute("SELECT source_kind, quote FROM tidbits WHERE id='derived-lake'").fetchone()
+    assert tuple(row) == ("derivative", 0)  # told apart from what a page states (D-30)
+    with pytest.raises(ValueError, match="cite its basis"):
+        tidbits.ingest(conn, [{**ours, "id": "uncited", "source_ref": ""}], local=False)
+    conn.close()
+
+
 def test_local_build_puts_the_game_text_back(public_db):
     conn = connect(public_db)
     tidbits.ingest(conn, SEED, local=False)
@@ -241,7 +253,7 @@ def test_seed_tidbits_file_is_well_formed():
     assert len({t["id"] for t in rows}) == len(rows)
     for t in rows:
         assert t["entity_type"] in ("zone", "dungeon", "subzone", "npc"), t["id"]
-        assert t["source_kind"] in tidbits.GAME_TEXT_KINDS + tidbits.WIKI_KINDS, t["id"]
+        assert t["source_kind"] in tidbits.GAME_TEXT_KINDS + tidbits.WIKI_KINDS + tidbits.DERIVED_KINDS, t["id"]
         assert t["era"] in ("classic", "rpg", "later") and t["obscurity"] in (1, 2, 3), t["id"]
         assert t["text"] and t["source_url"].startswith("https://") and t["license"], t["id"]
         # anything drawn from game text says so in its license, so public builds can leave it out
