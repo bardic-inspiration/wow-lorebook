@@ -19,3 +19,21 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Generated data (rebuild with scripts/fetch_sources.sh and scripts/build_db.py;
+# see README "Rebuild the database"). Kept out of git: large, derived from
+# GPL-3.0 Questie data and scraped wiki pages.
+.sources/
+data/build/
+data/cache/
+data/wiki-cache/
+data/*.sqlite
+data/*.sqlite-*
+data/*.tmp*

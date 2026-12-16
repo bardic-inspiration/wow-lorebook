@@ -117,10 +117,10 @@ PRs land by **squash merge**, so the PR title becomes the commit subject on
 
 | Task | Command |
 |---|---|
-| Install | `{{INSTALL_CMD}}` |
-| **Check — the gate** | `{{CHECK_CMD}}` |
-| Run one test, or a few | `{{TEST_CMD}}` |
-| Run the project | `{{RUN_CMD}}` |
+| Install | `sudo apt-get install lua5.1` (or any Lua 5.1), then `pip install -e "./companion[dev]"` |
+| **Check — the gate** | `scripts/check.sh` |
+| Run one test, or a few | `cd companion && python -m pytest -q -k <name>` (addon: `lua5.1 addon/tests/test_addon.lua`) |
+| Run the project | `cd companion && python -m lorebook.app` (no game or model: `--demo location` with `python -m lorebook.mockllm` running) |
 
 `check` runs everything a change must pass — lint, format check, typecheck,
 tests, whatever the stack has — and never modifies files. CI runs the same
