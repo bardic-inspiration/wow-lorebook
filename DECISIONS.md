@@ -8,7 +8,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 
 ## D-1 — Short name of the decision
 
-`YYYY-MM-DD` · #PR · Accepted   (or: Superseded by D-n)
+`YYYY-MM-DD` · #5 · Accepted   (or: Superseded by D-n)
 
 **Decision:** What was chosen, in a sentence or two.
 
@@ -19,7 +19,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 
 ## D-22 — Synthetic subzone IDs include the parent
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #5 · Accepted
 
 **Decision:** A synthetic subzone's area ID is a negative CRC-32 of its
 parent's area ID and its name, not of its name alone.
@@ -29,7 +29,7 @@ with the old ID, the second row replaced the first.
 
 ## D-21 — Resolution fixtures on a committed slice of Questie data
 
-`2026-12-16` · #PR · Accepted
+`2026-12-16` · #5 · Accepted
 
 **Decision:** Game-state fixtures for every coverage zone live in
 `companion/tests/fixtures/game_states.json`. The tests build a database from
