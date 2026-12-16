@@ -1,6 +1,6 @@
 -- WoW Lorebook: pixel-strip protocol encoder (v1).
 -- Pure Lua 5.1 with no WoW API calls, so it runs in the game and in the offline tests.
--- The byte layout is documented in docs/PROTOCOL.md and mirrored by companion/lorebook/protocol.py.
+-- The byte layout is documented in docs/spec/protocol.md and mirrored by companion/lorebook/protocol.py.
 
 local _, ns = ...
 ns = ns or {}

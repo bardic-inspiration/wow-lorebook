@@ -1,6 +1,6 @@
 """Pixel-strip protocol v1: byte layout, checksums, encode/decode.
 
-Mirrors addon/WoWLorebook/Protocol.lua. See docs/PROTOCOL.md for the table.
+Mirrors addon/WoWLorebook/Protocol.lua. See docs/spec/protocol.md for the table.
 """
 from __future__ import annotations
 
