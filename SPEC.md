@@ -228,6 +228,8 @@ checksum is rejected, never half-read. Full layout:
 - Fact cards skip Season of Discovery pages, but Forever includes some of that
   content (the wiki says the "Rift Away" chain is open to all classes there).
   Which Season of Discovery NPCs and places should get cards?
+- How should the overlay look and behave so it feels part of the game? Proposal, mockups and
+  the choices to make: [`docs/ui-design.md`](docs/ui-design.md).
 - How should game-text tidbits be rewritten in our own words for the public
   build (D-27 leaves this for later)?
 - Earlier commits on `main` still hold game text: the hand-written game-text
