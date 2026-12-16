@@ -95,7 +95,9 @@ SKIP_SECTIONS = {"gallery", "references", "external links", "see also", "notes",
                  "warlords of draenor", "legion", "battle for azeroth", "shadowlands", "dragonflight",
                  "the war within", "midnight", "in the rpg", "in the tcg", "film universe", "speculation",
                  "phasing", "travel connections", "flight", "npcs", "vendors", "trainers", "military",
-                 "quests", "notable npcs", "in hearthstone", "hearthstone", "warcraft rumble", "objectives"}
+                 "quests", "notable npcs", "in hearthstone", "hearthstone", "warcraft rumble", "objectives",
+                 # The game's own words, copied by the wiki: never stored as lore (D-29).
+                 "gossip", "on-click", "adventure guide", "quote", "quotes", "speech", "dialogue"}
 
 
 def split_sections(clean: str) -> list[tuple[str, str]]:
@@ -457,7 +459,9 @@ def build_targets(conn: sqlite3.Connection, zone_names: Iterable[str], max_npcs:
 
 
 def store_pages(conn: sqlite3.Connection, targets: list[Target], pages: dict[str, Page],
-                source_name: str = "warcraft.wiki.gg") -> int:
+                source_name: str = "warcraft.wiki.gg", quotes: bool = True) -> int:
+    """Store lore for each target. NPC quotes (the wiki's copies of in-game speech) are kept only
+    when `quotes` is True: public builds leave them out (D-29)."""
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     count = 0
     for t in targets:
@@ -465,7 +469,7 @@ def store_pages(conn: sqlite3.Connection, targets: list[Target], pages: dict[str
         if not page:
             continue
         clean = page.clean if page.clean is not None else clean_wikitext(page.wikitext)
-        summary, full, quotes = lore_text(clean)
+        summary, full, said = lore_text(clean)
         if not (summary or full):
             continue
         conn.execute(
@@ -475,7 +479,7 @@ def store_pages(conn: sqlite3.Connection, targets: list[Target], pages: dict[str
         if t.entity_type == "npc":
             conn.execute("UPDATE npcs SET lore_summary=COALESCE(?, lore_summary), "
                          "quotes_json=COALESCE(?, quotes_json) WHERE npc_id=?",
-                         (summary or None, json.dumps(quotes) if quotes else None, int(t.entity_key)))
+                         (summary or None, json.dumps(said) if said and quotes else None, int(t.entity_key)))
         count += 1
     conn.commit()
     return count

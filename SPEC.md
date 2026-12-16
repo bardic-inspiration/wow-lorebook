@@ -160,11 +160,21 @@ checksum is rejected, never half-read. Full layout:
   "In the RPG" section of a scraped page, and the hand-written wiki tidbits in
   `data/seed/tidbits.json`. A **local** build (`scripts/local_tidbits.py`, or
   `build_db.py --local`), made on the player's own machine, adds tidbits from
-  Blizzard's game text: the hand-written ones drawn from it, and quotations
-  picked from a pinned cmangos/classic-db dump. A public build fails if any
-  game text got in; the database records its mode in `meta`, and
-  `python -m lorebook.ingest.tidbits --verify` checks it. See D-27, D-28 and
+  Blizzard's game text: the hand-written ones drawn from it (kept out of git,
+  in `data/local/tidbits.json`), and quotations picked from a pinned
+  cmangos/classic-db dump. See D-27, D-28 and
   [`docs/tidbits.md`](docs/tidbits.md).
+- **Game text** — Blizzard's own words — stays out of everything public: the
+  repo, the release and any public build (see D-29). A public build has no
+  quest log text (a quest's `text` is empty and its objectives carry
+  generated labels such as "Slay Blackrock Outrunner"), no NPC speech
+  (`quotes_json`) and no wiki sections that copy game text (Quotes, Gossip,
+  On-click, Adventure Guide). A local build puts quest text, objective labels
+  and NPC speech back from the dump. Names and titles of NPCs, quests, items
+  and places are kept: they are how the game, Questie and the wiki identify
+  things. A public build fails if any game text got in; the database records
+  its mode in `meta`, and `python -m lorebook.ingest.tidbits --verify` checks
+  it.
 - **Coverage list:** `data/seed/coverage.json` names the zones that get wiki
   lore, grouped in sets (`prototype`, `test`), and the per-zone page limit for
   NPCs. Adding a zone is one entry there; `build_db.py --scrape` reads it
@@ -195,8 +205,9 @@ checksum is rejected, never half-read. Full layout:
 - **INV-3** — The scraper obeys warcraft.wiki.gg's robots.txt, waits between
   requests, and stores the source URL of every entry.
 - **INV-4** — A secret value is never read; it is replaced by 0 and a flag.
-- **INV-5** — A database built as public holds no tidbit taken from
-  Blizzard's game text; the build fails rather than write one (see D-27).
+- **INV-5** — A database built as public holds no Blizzard game text: no
+  game-text tidbit, quest log text, objective text or NPC speech; the build
+  fails rather than write one (see D-27, D-29).
 
 ## Open questions
 
@@ -217,10 +228,9 @@ checksum is rejected, never half-read. Full layout:
 - Fact cards skip Season of Discovery pages, but Forever includes some of that
   content (the wiki says the "Rift Away" chain is open to all classes there).
   Which Season of Discovery NPCs and places should get cards?
-- Game text reaches the public side in two other places: the 24 hand-written
-  game-text tidbits in `data/seed/tidbits.json` (our words, kept in git but
-  left out of public builds), and the quest objective text from Questie and
-  NPC quotes from the wiki that the public database already carries. Does the
-  local-only rule (D-27) reach those too?
 - How should game-text tidbits be rewritten in our own words for the public
   build (D-27 leaves this for later)?
+- Earlier commits on `main` still hold game text: the hand-written game-text
+  tidbits in `data/seed/tidbits_sample.json` (#7) and `data/seed/tidbits.json`
+  (#8), and one fact card's epitaph. Leave git history as it is, or rewrite
+  it (D-29)?

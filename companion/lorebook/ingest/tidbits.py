@@ -1,11 +1,12 @@
 """Tidbits: short, sourced deep cuts that add to what the player sees (docs/tidbits.md).
 
-Two kinds of build (D-27):
+Two kinds of build (D-27, D-29):
 
-- public: the database published as a release. Tidbits from the wiki (CC BY-SA, credited) only.
-  Nothing taken from Blizzard's game text goes in, and `verify` proves it.
-- local: built on the player's own machine. Adds tidbits from the game text itself (quoted from the
-  cmangos/classic-db dump by lorebook.ingest.gametext) and the hand-written tidbits drawn from it.
+- public: the database published as a release. Tidbits from the wiki (CC BY-SA, credited) only, and
+  none of Blizzard's game text elsewhere either: no quest log text, no NPC speech. `verify` proves it.
+- local: built on the player's own machine. Adds tidbits quoted from the game text (the
+  cmangos/classic-db dump, read by lorebook.ingest.gametext), the hand-written tidbits drawn from it
+  (kept out of git, in data/local/), and puts back the quest log text and NPC speech.
 
     python -m lorebook.ingest.tidbits --verify data/lorebook.sqlite
 """
@@ -158,11 +159,16 @@ def drop_unmatched_wiki(conn: sqlite3.Connection) -> int:
 # ---------------------------------------------------------------------------------------------
 # Game text (local)
 # ---------------------------------------------------------------------------------------------
+def load_local_seed(path: Path | None) -> list[dict]:
+    """The hand-written game-text tidbits, kept out of git (data/local/tidbits.json); [] if absent."""
+    return load_seed(path) if path and Path(path).exists() else []
+
+
 def add_game_text(conn: sqlite3.Connection, seed: list[dict], dump_dir: Path, dump: Path | None = None,
-                  progress=print) -> tuple[int, int]:
-    """Local builds: the hand-written tidbits drawn from game text, and tidbits quoted from the game
-    text itself (the pinned classic-db dump, downloaded into dump_dir once, or the `dump` given).
-    Returns (seed, quoted)."""
+                  progress=print) -> dict[str, int]:
+    """Local builds: put the game text into a database. From the pinned classic-db dump (downloaded
+    into dump_dir once, or the `dump` given): quoted tidbits, the quest log's text and NPC speech;
+    plus the hand-written tidbits drawn from game text in `seed`. Returns counts of each."""
     from . import gametext
 
     create(conn)
@@ -171,7 +177,9 @@ def add_game_text(conn: sqlite3.Connection, seed: list[dict], dump_dir: Path, du
     tables = gametext.read_dump(dump)
     progress(f"game text: {gametext.dump_summary(tables)}")
     quoted, _, _ = ingest(conn, gametext.gametext_tidbits(conn, tables), local=True)
-    return seed_written, quoted
+    return {"hand-written": seed_written, "quoted": quoted,
+            "quests": gametext.restore_quest_text(conn, tables),
+            "npc quotes": gametext.restore_npc_quotes(conn, tables)}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -193,10 +201,42 @@ def game_text_rows(conn: sqlite3.Connection) -> int:
         return 0
 
 
+GAME_TEXT_SECTIONS = ("gossip", "on-click", "adventure guide", "quote", "quotes", "speech", "dialogue")
+_GENERATED = {"npc": "Slay {}", "object": "Use {}", "item": "Obtain {}"}
+
+
+def _count(conn: sqlite3.Connection, sql: str, *args) -> int:
+    try:
+        return conn.execute(sql, args).fetchone()[0]
+    except sqlite3.OperationalError:
+        return 0
+
+
+def game_text_report(conn: sqlite3.Connection) -> dict[str, int]:
+    """Where a database holds Blizzard's game text, by kind; all zeros for a clean public build."""
+    labels = 0
+    try:
+        for (cj,) in conn.execute("SELECT coords_json FROM quests"):
+            for o in json.loads(cj or "{}").get("objectives", []):
+                made = _GENERATED[o["type"]].format(o.get("name")) if o.get("type") in _GENERATED else "Explore the area"
+                labels += o.get("text") not in (None, made)
+    except sqlite3.OperationalError:
+        pass
+    heads = " OR ".join("lower(full_text) LIKE ?" for _ in GAME_TEXT_SECTIONS)
+    sections = _count(conn, f"SELECT COUNT(*) FROM lore_entries WHERE {heads}",
+                      *[f"%\n\n{s}\n%" for s in GAME_TEXT_SECTIONS])
+    return {"tidbits": game_text_rows(conn),
+            "quest text": _count(conn, "SELECT COUNT(*) FROM quests WHERE text IS NOT NULL AND text != ''"),
+            "objective labels": labels,
+            "npc quotes": _count(conn, "SELECT COUNT(*) FROM npcs WHERE quotes_json IS NOT NULL AND quotes_json != '[]'"),
+            "lore sections": sections}
+
+
 def set_mode(conn: sqlite3.Connection, local: bool) -> None:
     """Record the build mode; a public build must hold no game text."""
-    if not local and game_text_rows(conn):
-        raise PublicBuildError(f"public build holds {game_text_rows(conn)} game-text tidbits")
+    found = {k: n for k, n in game_text_report(conn).items() if n} if not local else {}
+    if found:
+        raise PublicBuildError(f"public build holds game text: {json.dumps(found)}")
     conn.executemany("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)",
                      [("build", "local" if local else "public"), ("tidbits", json.dumps(counts(conn)))])
     conn.commit()
@@ -210,10 +250,11 @@ def verify(path: Path) -> tuple[bool, str]:
     except sqlite3.OperationalError:
         row = None
     mode = row[0] if row else "unknown"
-    bad = game_text_rows(conn)
-    report = f"{path}: build={mode}, tidbits={json.dumps(counts(conn))}, game-text tidbits={bad}"
+    found = game_text_report(conn)
+    report = (f"{path}: build={mode}, tidbits={json.dumps(counts(conn))}, "
+              f"game text={json.dumps(found)}")
     conn.close()
-    return (mode != "public" or bad == 0), report
+    return (mode != "public" or not any(found.values())), report
 
 
 def main(argv: list[str] | None = None) -> int:

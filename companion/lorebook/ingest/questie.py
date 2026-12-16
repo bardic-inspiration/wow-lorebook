@@ -68,7 +68,9 @@ def read_jsonl(path: Path) -> Iterator[tuple[int, dict]]:
 FACTIONS = {"A": "Alliance", "H": "Horde", "AH": "Alliance and Horde", "HA": "Alliance and Horde"}
 
 
-def ingest_entities(conn: sqlite3.Connection, build_dir: Path) -> dict[str, int]:
+def ingest_entities(conn: sqlite3.Connection, build_dir: Path, game_text: bool = True) -> dict[str, int]:
+    """Load quests, NPCs, items and objects. With game_text False (public builds, D-29) the quest log's
+    own words are left out: no objective summary, and objective labels made from names ("Slay X")."""
     build_dir = Path(build_dir)
     npcs = dict(read_jsonl(build_dir / "npc.jsonl"))
     items = dict(read_jsonl(build_dir / "item.jsonl"))
@@ -130,19 +132,19 @@ def ingest_entities(conn: sqlite3.Connection, build_dir: Path) -> dict[str, int]
         lines: list[str] = []
         obj = idx(r, 10)
         for entry in lst(idx(obj, 1)):  # creatures
-            nid, text = idx(entry, 1), idx(entry, 2)
+            nid, text = idx(entry, 1), idx(entry, 2) if game_text else None
             label = text or f"Slay {npc_name(nid)}"
             lines.append(label)
             coords["objectives"].append({"type": "npc", "id": nid, "name": npc_name(nid), "text": label,
                                          "spawns": npc_spawns(nid)})
         for entry in lst(idx(obj, 2)):  # objects
-            oid, text = idx(entry, 1), idx(entry, 2)
+            oid, text = idx(entry, 1), idx(entry, 2) if game_text else None
             label = text or f"Use {obj_name(oid)}"
             lines.append(label)
             coords["objectives"].append({"type": "object", "id": oid, "name": obj_name(oid), "text": label,
                                          "spawns": obj_spawns(oid)})
         for entry in lst(idx(obj, 3)):  # items
-            iid, text = idx(entry, 1), idx(entry, 2)
+            iid, text = idx(entry, 1), idx(entry, 2) if game_text else None
             iname = idx(items.get(iid), 1) or f"item {iid}"
             label = text or f"Obtain {iname}"
             lines.append(label)
@@ -152,7 +154,7 @@ def ingest_entities(conn: sqlite3.Connection, build_dir: Path) -> dict[str, int]
         if isinstance(rep, dict):
             lines.append(f"Reach reputation {idx(rep, 2)} with faction {idx(rep, 1)}")
         for entry in lst(idx(obj, 5)):  # kill credit
-            base, text = idx(entry, 2), idx(entry, 3)
+            base, text = idx(entry, 2), idx(entry, 3) if game_text else None
             label = text or f"Slay {npc_name(base)}"
             lines.append(label)
             ids = lst(idx(entry, 1))
@@ -160,11 +162,11 @@ def ingest_entities(conn: sqlite3.Connection, build_dir: Path) -> dict[str, int]
                                          "spawns": merge_spawns(*[npc_spawns(n) for n in ids[:8]])})
         trigger = idx(r, 9)
         if isinstance(trigger, dict):
-            text = idx(trigger, 1)
+            text = idx(trigger, 1) if game_text else None
             lines.append(text or "Explore the area")
             coords["objectives"].append({"type": "area", "text": text or "Explore the area",
                                          "spawns": spawns(idx(trigger, 2))})
-        objectives_text = " ".join(t for t in lst(idx(r, 8)) if isinstance(t, str))
+        objectives_text = " ".join(t for t in lst(idx(r, 8)) if isinstance(t, str)) if game_text else None
         zone = idx(r, 17)
         quest_rows.append((
             qid, title, start_npcs[0] if start_npcs else None, start_objs[0] if start_objs else None,
