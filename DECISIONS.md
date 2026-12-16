@@ -19,7 +19,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 
 ## D-26 — Fact cards for the test set
 
-`2026-12-16` · direct commit · Accepted
+`2026-12-16` · #6 · Accepted
 
 **Decision:** The test set's zone, subzone and NPC pages get cards under the
 same rules as D-15, written zone by zone from one rule sheet and merged into
