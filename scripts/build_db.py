@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Reproducible lore database build.
+
+    scripts/fetch_sources.sh                       # once: pinned Questie/QuestieDB + JSON export
+    python scripts/build_db.py                     # Questie data + zones + seed lore
+    python scripts/build_db.py --scrape            # also scrape seed zones from warcraft.wiki.gg
+    python scripts/build_db.py --scrape --zones "Redridge Mountains" "Elwynn Forest"
+
+Output: data/lorebook.sqlite (rebuilt from scratch each run).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "companion"))
+
+from lorebook.db import connect  # noqa: E402
+from lorebook.ingest.questie import ingest_entities, ingest_zones  # noqa: E402
+from lorebook.ingest.seed import ingest_seed  # noqa: E402
+
+SEED_ZONES = ["Redridge Mountains", "Blackfathom Deeps"]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--build-dir", type=Path, default=ROOT / "data" / "build")
+    ap.add_argument("--seed", type=Path, default=ROOT / "data" / "seed" / "lore_seed.json")
+    ap.add_argument("--out", type=Path, default=ROOT / "data" / "lorebook.sqlite")
+    ap.add_argument("--scrape", action="store_true", help="fetch lore pages from the wiki")
+    ap.add_argument("--zones", nargs="+", default=SEED_ZONES)
+    ap.add_argument("--wiki-base", default="https://warcraft.wiki.gg")
+    ap.add_argument("--cache", type=Path, default=ROOT / "data" / "cache" / "wiki")
+    ap.add_argument("--wiki-mode", choices=["html", "api"], default="html",
+                    help="html: article pages (allowed by warcraft.wiki.gg robots.txt); api: MediaWiki API")
+    ap.add_argument("--delay", type=float, default=1.5, help="seconds between wiki requests")
+    args = ap.parse_args()
+
+    if not (args.build_dir / "quest.jsonl").exists():
+        print(f"Missing {args.build_dir}/quest.jsonl. Run scripts/fetch_sources.sh first.", file=sys.stderr)
+        return 2
+    tmp = args.out.with_suffix(".tmp")
+    for p in (tmp, Path(str(tmp) + "-wal"), Path(str(tmp) + "-shm")):
+        p.unlink(missing_ok=True)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    conn = connect(tmp)
+    print(f"zones: {ingest_zones(conn, args.build_dir / 'zones.json')}")
+    print(f"entities: {ingest_entities(conn, args.build_dir)}")
+    loaded, unresolved = ingest_seed(conn, args.seed)
+    print(f"seed lore: {loaded} entries" + (f", unresolved: {unresolved}" if unresolved else ""))
+
+    if args.scrape:
+        from lorebook.ingest.wiki import WikiClient, build_targets, store_pages
+        client = WikiClient(args.wiki_base, delay=args.delay, cache_dir=args.cache, mode=args.wiki_mode)
+        targets = build_targets(conn, args.zones)
+        print(f"wiki: {len(targets)} target pages for {args.zones}")
+        pages = client.fetch(t.page_title for t in targets)
+        print(f"wiki: stored {store_pages(conn, targets, pages)} entries ({len(pages)} pages found)")
+        from lorebook.ingest.seed import drop_seed_where_scraped
+        print(f"seed lore replaced by wiki pages: {drop_seed_where_scraped(conn)}")
+
+    meta = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "client": "World of Warcraft: Forever (interface 16001)",
+            "questie_source": "QuestieDB tools/export-forever.lua --include-authored",
+            "scraped": json.dumps(args.zones if args.scrape else [])}
+    manifest = args.build_dir / "sources.json"
+    if manifest.exists():
+        meta["sources"] = manifest.read_text(encoding="utf-8")
+    conn.executemany("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)", list(meta.items()))
+    conn.commit()
+    conn.execute("INSERT INTO lore_fts(lore_fts) VALUES ('optimize')")
+    conn.commit()
+    conn.execute("PRAGMA journal_mode = DELETE")
+    conn.execute("VACUUM")
+    conn.close()
+    tmp.replace(args.out)
+    print(f"wrote {args.out} ({args.out.stat().st_size / 1e6:.1f} MB) in {time.time() - t0:.1f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
