@@ -18,7 +18,8 @@ def add_synthetic_subzone(conn: sqlite3.Connection, name: str, parent: str | Non
     if not p:
         return None
     crc = crc32(name)
-    area_id = -(crc % 2_000_000_000) - 1
+    # the ID includes the parent, so a name used in two zones (e.g. The Canals) gets two rows
+    area_id = -(crc32(f"{p['area_id']}/{name}") % 2_000_000_000) - 1
     conn.execute("INSERT OR REPLACE INTO zones(area_id, name, parent_area_id, ui_map_id, instance_id, continent, "
                  "name_crc32) VALUES (?,?,?,?,?,?,?)",
                  (area_id, name, p["area_id"], p["ui_map_id"], p["instance_id"], p["continent"], crc))

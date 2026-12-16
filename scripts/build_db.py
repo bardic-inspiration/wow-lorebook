@@ -3,7 +3,8 @@
 
     scripts/fetch_sources.sh                       # once: pinned Questie/QuestieDB + JSON export
     python scripts/build_db.py                     # Questie data + zones + seed lore + fact cards
-    python scripts/build_db.py --scrape            # also scrape seed zones from warcraft.wiki.gg
+    python scripts/build_db.py --scrape            # also scrape every zone in data/seed/coverage.json
+    python scripts/build_db.py --scrape --sets test
     python scripts/build_db.py --scrape --zones "Redridge Mountains" "Elwynn Forest"
 
 Output: data/lorebook.sqlite (rebuilt from scratch each run).
@@ -22,10 +23,9 @@ sys.path.insert(0, str(ROOT / "companion"))
 
 from lorebook.db import connect  # noqa: E402
 from lorebook.ingest.cards import ingest_cards  # noqa: E402
+from lorebook.ingest.coverage import add_extra_subzones, load_coverage  # noqa: E402
 from lorebook.ingest.questie import ingest_entities, ingest_zones  # noqa: E402
 from lorebook.ingest.seed import ingest_seed  # noqa: E402
-
-SEED_ZONES = ["Redridge Mountains", "Blackfathom Deeps"]
 
 
 def main() -> int:
@@ -35,9 +35,13 @@ def main() -> int:
     ap.add_argument("--cards", type=Path, default=ROOT / "data" / "seed" / "fact_cards.json")
     ap.add_argument("--out", type=Path, default=ROOT / "data" / "lorebook.sqlite")
     ap.add_argument("--scrape", action="store_true", help="fetch lore pages from the wiki")
-    ap.add_argument("--zones", nargs="+", default=SEED_ZONES)
+    ap.add_argument("--coverage", type=Path, default=ROOT / "data" / "seed" / "coverage.json",
+                    help="zone list: zones to scrape and subzones Questie lacks")
+    ap.add_argument("--sets", nargs="+", help="scrape only zones in these sets of the coverage list")
+    ap.add_argument("--zones", nargs="+", help="scrape these zones instead of the coverage list")
+    ap.add_argument("--max-npcs", type=int, help="NPC pages per zone (default: from the coverage list)")
     ap.add_argument("--wiki-base", default="https://warcraft.wiki.gg")
-    ap.add_argument("--cache", type=Path, default=ROOT / "data" / "cache" / "wiki")
+    ap.add_argument("--cache", type=Path, default=ROOT / "data" / "wiki-cache")
     ap.add_argument("--wiki-mode", choices=["html", "api"], default="html",
                     help="html: article pages (allowed by warcraft.wiki.gg robots.txt); api: MediaWiki API")
     ap.add_argument("--delay", type=float, default=1.5, help="seconds between wiki requests")
@@ -54,15 +58,19 @@ def main() -> int:
     conn = connect(tmp)
     print(f"zones: {ingest_zones(conn, args.build_dir / 'zones.json')}")
     print(f"entities: {ingest_entities(conn, args.build_dir)}")
+    cov = load_coverage(args.coverage, args.sets)
+    zones = args.zones or cov.zones
+    added, missing = add_extra_subzones(conn, cov.extra_subzones)
+    print(f"extra subzones: {added}" + (f", unknown zones: {missing}" if missing else ""))
     loaded, unresolved = ingest_seed(conn, args.seed)
     print(f"seed lore: {loaded} entries" + (f", unresolved: {unresolved}" if unresolved else ""))
 
     if args.scrape:
         from lorebook.ingest.wiki import WikiClient, build_targets, store_pages
         client = WikiClient(args.wiki_base, delay=args.delay, cache_dir=args.cache, mode=args.wiki_mode)
-        targets = build_targets(conn, args.zones)
-        print(f"wiki: {len(targets)} target pages for {args.zones}")
-        pages = client.fetch(t.page_title for t in targets)
+        targets = build_targets(conn, zones, args.max_npcs or cov.max_npcs)
+        print(f"wiki: {len(targets)} target pages for {len(zones)} zones")
+        pages = client.fetch((t.page_title for t in targets), progress=print)
         print(f"wiki: stored {store_pages(conn, targets, pages)} entries ({len(pages)} pages found)")
         from lorebook.ingest.seed import drop_seed_where_scraped
         print(f"seed lore replaced by wiki pages: {drop_seed_where_scraped(conn)}")
@@ -73,7 +81,7 @@ def main() -> int:
     meta = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "client": "World of Warcraft: Forever (interface 16001)",
             "questie_source": "QuestieDB tools/export-forever.lua --include-authored",
-            "scraped": json.dumps(args.zones if args.scrape else [])}
+            "scraped": json.dumps(zones if args.scrape else [])}
     manifest = args.build_dir / "sources.json"
     if manifest.exists():
         meta["sources"] = manifest.read_text(encoding="utf-8")

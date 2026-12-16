@@ -345,13 +345,13 @@ class WikiClient:
         path = urllib.parse.quote(title.replace(" ", "_"), safe=":_()',-")
         return f"{self.base}/wiki/{path}"
 
-    def fetch(self, titles: Iterable[str]) -> dict[str, Page]:
+    def fetch(self, titles: Iterable[str], progress: Callable[[str], None] | None = None) -> dict[str, Page]:
         """Fetch pages for titles (following redirects). Missing pages are omitted.
 
-        Keys are the requested titles."""
+        Keys are the requested titles. `progress` gets a line every 50 pages in html mode."""
         titles = list(dict.fromkeys(t for t in titles if t))
         if self.mode == "html":
-            return self._fetch_html(titles)
+            return self._fetch_html(titles, progress)
         result: dict[str, Page] = {}
         for i in range(0, len(titles), 20):
             batch = titles[i:i + 20]
@@ -378,9 +378,11 @@ class WikiClient:
                     result[req_title] = Page(final, self.page_url(final), text)
         return result
 
-    def _fetch_html(self, titles: list[str]) -> dict[str, Page]:
+    def _fetch_html(self, titles: list[str], progress: Callable[[str], None] | None = None) -> dict[str, Page]:
         result: dict[str, Page] = {}
-        for title in titles:
+        for i, title in enumerate(titles, 1):
+            if progress and i % 50 == 0:
+                progress(f"wiki: {i}/{len(titles)} pages, {len(result)} found")
             url = self.page_url(title)
             html = self._cached_html(url)
             if html is None:

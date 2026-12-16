@@ -1,0 +1,33 @@
+{
+  "_note": "Which zones get wiki lore, fact cards and resolution fixtures. Adding a zone is one entry here; scripts/build_db.py --scrape reads this file. 'set' groups zones (prototype = the first two, test = the representative test set). 'extra_subzones' names in-game subzones that Questie's zone data lacks (city districts, dungeon rooms), taken from the zone's wiki page; they become synthetic subzones so the strip's subzone hash resolves. See SPEC.md 'Data' and docs/coverage.md.",
+  "max_npcs": 40,
+  "zones": [
+    {"name": "Redridge Mountains", "set": "prototype", "why": "Alliance leveling zone; the original prototype"},
+    {"name": "Blackfathom Deeps", "set": "prototype", "why": "dungeon with rooms Questie lacks; the original prototype"},
+
+    {"name": "Elwynn Forest", "set": "test", "why": "Alliance starting zone (humans), Northshire Valley"},
+    {"name": "Teldrassil", "set": "test", "why": "Alliance starting zone on Kalimdor (night elves), an island"},
+    {"name": "Durotar", "set": "test", "why": "Horde starting zone (orcs and trolls), Valley of Trials"},
+    {"name": "Tirisfal Glades", "set": "test", "why": "Horde starting zone (Forsaken), above Undercity and the Scarlet Monastery"},
+    {"name": "Stormwind City", "set": "test", "why": "Alliance capital; its districts are missing from Questie"},
+    {"name": "Orgrimmar", "set": "test", "why": "Horde capital with no subzones in Questie; holds Ragefire Chasm"},
+    {"name": "Undercity", "set": "test", "why": "underground Horde capital below the Ruins of Lordaeron"},
+    {"name": "Westfall", "set": "test", "why": "Alliance zone with an outdoor dungeon entrance (Moonbrook, the Deadmines)"},
+    {"name": "The Barrens", "set": "test", "why": "huge Horde zone with 44 subzones, neutral Ratchet and the Wailing Caverns entrance"},
+    {"name": "Stranglethorn Vale", "set": "test", "why": "contested zone with 45 subzones, neutral Booty Bay and Zul'Gurub"},
+    {"name": "The Deadmines", "set": "test", "why": "early dungeon below Westfall, several floors"},
+    {"name": "Wailing Caverns", "set": "test", "why": "early dungeon with no subzones in Questie"},
+    {"name": "Ragefire Chasm", "set": "test", "why": "dungeon inside a capital city"},
+    {"name": "Scarlet Monastery", "set": "test", "why": "four wings under one instance map"},
+    {"name": "Blackrock Depths", "set": "test", "why": "large dungeon spread over two maps"},
+    {"name": "Molten Core", "set": "test", "why": "40-player raid deep in Blackrock Mountain"}
+  ],
+  "extra_subzones": {
+    "Stormwind City": ["Trade District", "Cathedral Square", "Old Town", "Dwarven District", "Mage Quarter",
+                       "The Park", "Stormwind Keep", "The Canals"],
+    "Orgrimmar": ["Valley of Strength", "The Drag", "Valley of Honor", "Cleft of Shadow", "Valley of Wisdom",
+                  "Valley of Spirits"],
+    "Undercity": ["The Trade Quarter", "The Magic Quarter", "The Rogues' Quarter", "The Apothecarium",
+                  "The War Quarter", "The Royal Quarter", "The Sewers", "The Canals"]
+  }
+}
