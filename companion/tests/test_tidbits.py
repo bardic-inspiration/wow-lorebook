@@ -10,7 +10,8 @@ import pytest
 from lorebook.context import ContextBuilder
 from lorebook.db import LoreDB, connect
 from lorebook.ingest import gametext, tidbits
-from lorebook.ingest.wiki import Page, Target
+from lorebook.ingest.questie import ingest_entities, ingest_zones
+from lorebook.ingest.wiki import Page, Target, store_pages
 from lorebook.protocol import GameState, Mode, crc32
 from lorebook.tidbitpick import SeenList, Tidbit, pick
 
@@ -85,56 +86,125 @@ def test_gametext_tidbits_from_dump(db_path):
 
 
 # ---- public and local builds ------------------------------------------------------------------
-def test_public_ingest_leaves_game_text_out(db_path):
+@pytest.fixture()
+def public_db(tmp_path, build_dir) -> Path:
+    """The test world as a public build loads it: no quest log text."""
+    path = tmp_path / "public.sqlite"
+    conn = connect(path)
+    ingest_zones(conn, build_dir / "zones.json")
+    ingest_entities(conn, build_dir, game_text=False)
+    conn.close()
+    return path
+
+
+def _report(path) -> dict:
+    conn = connect(path, readonly=True)
+    try:
+        return tidbits.game_text_report(conn)
+    finally:
+        conn.close()
+
+
+def test_public_entities_leave_out_quest_log_text(public_db):
+    db = LoreDB(public_db)
+    q, q2 = db.quest(20), db.quest(97279)
+    assert q["text"] is None and q["objectives"] == "Obtain Battleworn Axe"
+    assert q2["text"] is None and q2["objectives"].splitlines() == ["Slay Blackrock Outrunner", "Explore the area"]
+    assert not any(_report(public_db).values())
+
+
+def test_report_finds_quest_log_text(db_path):
+    found = _report(db_path)  # the shared fixture loads quests as a local build does
+    assert found["quest text"] == 2 and found["objective labels"] == 2  # "Slay a ...", "Find the camp"
     conn = connect(db_path)
+    with pytest.raises(tidbits.PublicBuildError, match="quest text"):
+        tidbits.set_mode(conn, local=False)
+
+
+def test_public_ingest_leaves_game_text_out(public_db):
+    conn = connect(public_db)
     written, held, unresolved = tidbits.ingest(conn, SEED, local=False)
     assert (written, held, unresolved) == (1, 2, ["nowhere"])  # 'later' is never built
     assert [r["id"] for r in conn.execute("SELECT id FROM tidbits")] == ["wiki-lake"]
     tidbits.set_mode(conn, local=False)
     conn.close()
-    ok, report = tidbits.verify(db_path)
-    assert ok and "build=public" in report and "game-text tidbits=0" in report
-    assert tidbits.main(["--verify", str(db_path), "--public"]) == 0
+    ok, report = tidbits.verify(public_db)
+    assert ok and "build=public" in report and '"tidbits": 0' in report
+    assert tidbits.main(["--verify", str(public_db), "--public"]) == 0
 
 
-def test_local_build_adds_game_text(db_path):
-    conn = connect(db_path)
+def test_local_build_puts_the_game_text_back(public_db):
+    conn = connect(public_db)
     tidbits.ingest(conn, SEED, local=False)
-    seed_n, quoted = tidbits.add_game_text(conn, SEED, Path("unused"), dump=DUMP, progress=lambda *_: None)
-    assert seed_n == 2 and quoted == 7
+    added = tidbits.add_game_text(conn, SEED, Path("unused"), dump=DUMP, progress=lambda *_: None)
+    assert added == {"hand-written": 2, "quoted": 7, "quests": 2, "npc quotes": 2}
     tidbits.set_mode(conn, local=True)
     conn.close()
-    ok, report = tidbits.verify(db_path)
-    assert ok and "build=local" in report and "game-text tidbits=9" in report
-    assert tidbits.main(["--verify", str(db_path)]) == 0
-    assert tidbits.main(["--verify", str(db_path), "--public"]) == 1  # a local build is never fit to publish
+    db = LoreDB(public_db)
+    assert db.quest(20)["text"] == "Gather the stolen axes for the marshal. Talk to him in town."
+    assert db.quest(97279)["objectives"].splitlines() == ["Outrunner driven off", "Explore the area"]
+    coords = json.loads(db.quest(97279)["coords_json"])
+    assert coords["objectives"][0]["text"] == "Outrunner driven off"
+    assert json.loads(db.npc(382)["quotes_json"]) == [
+        "The Blackrock orcs came down from the Burning Steppes the summer Marris's bridge fell."]  # not the trainer
+    ok, report = tidbits.verify(public_db)
+    assert ok and "build=local" in report and '"tidbits": 9' in report
+    assert tidbits.main(["--verify", str(public_db)]) == 0
+    assert tidbits.main(["--verify", str(public_db), "--public"]) == 1  # a local build is never fit to publish
 
 
-def test_local_tidbits_script(db_path, tmp_path):
+def test_local_tidbits_script(public_db, tmp_path):
+    conn = connect(public_db)
+    tidbits.set_mode(conn, local=False)
+    conn.close()
     seed = tmp_path / "tidbits.json"
     seed.write_text(json.dumps({"tidbits": SEED}))
     out = tmp_path / "local.sqlite"
-    run = subprocess.run([sys.executable, str(REPO / "scripts" / "local_tidbits.py"), "--db", str(db_path),
-                          "--out", str(out), "--seed", str(seed), "--dump", str(DUMP)],
-                         capture_output=True, text=True, timeout=60)
+    script = str(REPO / "scripts" / "local_tidbits.py")
+    run = subprocess.run([sys.executable, script, "--db", str(public_db), "--out", str(out), "--seed", str(seed),
+                          "--dump", str(DUMP)], capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr
-    assert "2 hand-written, 7 quoted" in run.stdout
+    assert "2 hand-written, 7 quoted, 2 quests, 2 npc quotes" in run.stdout
     ok, report = tidbits.verify(out)
-    assert ok and "build=local" in report and "game-text tidbits=9" in report
-    assert tidbits.verify(db_path)[1].endswith("game-text tidbits=0")  # --out leaves the original alone
+    assert ok and "build=local" in report
+    assert tidbits.main(["--verify", str(public_db), "--public"]) == 0  # --out leaves the original alone
+    # without the hand-written file, the rest still goes in
+    run = subprocess.run([sys.executable, script, "--db", str(public_db), "--out", str(out), "--seed",
+                          str(tmp_path / "missing.json"), "--dump", str(DUMP)], capture_output=True, text=True,
+                         timeout=60)
+    assert run.returncode == 0 and "0 hand-written, 7 quoted" in run.stdout
 
 
-def test_public_build_with_game_text_fails(db_path):
-    conn = connect(db_path)
+def test_public_build_with_game_text_fails(public_db):
+    conn = connect(public_db)
     tidbits.ingest(conn, SEED, local=True)
-    with pytest.raises(tidbits.PublicBuildError):
+    with pytest.raises(tidbits.PublicBuildError, match="tidbits"):
         tidbits.set_mode(conn, local=False)
     # a database marked public that somehow holds game text fails verification too
     conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('build', 'public')")
     conn.commit()
     conn.close()
-    assert tidbits.verify(db_path)[0] is False
-    assert tidbits.main(["--verify", str(db_path)]) == 1
+    assert tidbits.verify(public_db)[0] is False
+    assert tidbits.main(["--verify", str(public_db)]) == 1
+
+
+def test_wiki_speech_stays_out_of_public_builds(public_db):
+    clean = ("Marris guards the town.\n## Biography\nHe was a soldier.\n## Quotes\n- Hold the line!\n"
+             "## Gossip\nWhat brings you here?\n## Adventure Guide\nThe game's own words.")
+    pages = {"Marshal Marris": Page(title="Marshal Marris", url="https://example.test/Marris", clean=clean)}
+    targets = [Target("npc", "382", "Marshal Marris")]
+    conn = connect(public_db)
+    assert store_pages(conn, targets, pages, quotes=False) == 1
+    full = conn.execute("SELECT full_text FROM lore_entries").fetchone()[0]
+    assert "He was a soldier." in full and "What brings" not in full and "own words" not in full
+    assert conn.execute("SELECT quotes_json FROM npcs WHERE npc_id=382").fetchone()[0] is None
+    assert not any(tidbits.game_text_report(conn).values())
+    store_pages(conn, targets, pages)  # local builds keep the wiki's copies of NPC speech
+    assert conn.execute("SELECT quotes_json FROM npcs WHERE npc_id=382").fetchone()[0] == '["Hold the line!"]'
+    assert tidbits.game_text_report(conn)["npc quotes"] == 1
+    # a database built before these sections were skipped is caught too
+    conn.execute("UPDATE lore_entries SET full_text = full_text || '\n\nGossip\nWhat brings you here?'")
+    assert tidbits.game_text_report(conn)["lore sections"] == 1
 
 
 def test_verify_a_database_without_tidbits(db_path):
@@ -167,6 +237,7 @@ def test_rpg_tidbits_from_wiki_pages(db_path):
 
 def test_seed_tidbits_file_is_well_formed():
     rows = tidbits.load_seed(REPO / "data" / "seed" / "tidbits.json")
+    assert rows and not any(tidbits.is_game_text(t) for t in rows)  # game text stays in data/local/ (D-29)
     assert len({t["id"] for t in rows}) == len(rows)
     for t in rows:
         assert t["entity_type"] in ("zone", "dungeon", "subzone", "npc"), t["id"]

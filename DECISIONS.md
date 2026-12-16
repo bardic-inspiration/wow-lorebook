@@ -17,6 +17,33 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-29 — No game text on the public side
+
+`2026-12-16` · #9 · Accepted
+
+**Decision:** D-27's local-only rule covers all of Blizzard's game text,
+not only quoted tidbits. The 24 hand-written tidbits drawn from game text
+move from `data/seed/tidbits.json` to `data/local/tidbits.json`, which git
+ignores. Public builds leave out quest log text (`quests.text`), the game's
+objective labels (replaced by generated ones such as "Slay {NPC}"), NPC
+speech (`quotes_json`) and wiki sections that copy game text (Quotes,
+Gossip, On-click, Adventure Guide). Local builds put quest text, objective
+labels and up to three gossip lines per NPC back from the pinned dump. The
+public check counts each of these and fails on any. One fact card that
+quoted an epitaph now describes it. Names and titles of NPCs, quests, items
+and places stay: they identify things, and the overlay can't work without
+them. Git history is left as it is for now.
+
+**Why:** Reif, asked whether the rule covers the hand-written tidbits and
+the quest text already in the public database: "Yes, I think so. It's
+annoying but I don't want to publish an addon that violates tos".
+
+**Considered:** Keeping the hand-written tidbits in git because they are
+paraphrases: they follow the game's wording closely, so they go with the
+rest. Dropping names too: the resolver, Questie and the wiki all key on
+them. Rewriting history to purge old commits: it can't be undone, so it
+waits for Reif's word (open question in `SPEC.md`).
+
 ## D-28 — How tidbits are built and picked
 
 `2026-12-16` · #8 · Accepted

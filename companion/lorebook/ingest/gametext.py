@@ -28,7 +28,8 @@ LICENSE = "Blizzard game text via cmangos/classic-db (database GPL-3.0; text cop
 
 # Tables and columns read from the dump.
 TABLES: dict[str, tuple[str, ...]] = {
-    "quest_template": ("entry", "Title", "Details", "OfferRewardText"),
+    "quest_template": ("entry", "Title", "Details", "OfferRewardText", "Objectives")
+    + tuple(f"ObjectiveText{i}" for i in range(1, 5)) + tuple(f"ReqCreatureOrGOId{i}" for i in range(1, 5)),
     "page_text": ("entry", "text", "next_page"),
     "gameobject_template": ("entry", "type", "name", "data0"),
     "item_template": ("entry", "name", "PageText"),
@@ -372,6 +373,55 @@ def gametext_tidbits(conn: sqlite3.Connection, tables: dict[str, list[dict]]) ->
                 if kept >= PER_PLACE:
                     break
     return _dedupe(out)
+
+
+# ---------------------------------------------------------------------------------------------
+# Quest log text and NPC speech, put back into a public database (local builds, D-29)
+# ---------------------------------------------------------------------------------------------
+def restore_quest_text(conn: sqlite3.Connection, tables: dict[str, list[dict]]) -> int:
+    """Fill in what public builds leave out of `quests`: the quest log's objective summary and its
+    own objective labels (where the game has one; otherwise the label made from the name stays).
+    Returns the number of quests changed."""
+    by_id = {q["entry"]: q for q in tables["quest_template"]}
+    changed = 0
+    for row in conn.execute("SELECT quest_id, text, objectives, coords_json FROM quests").fetchall():
+        q = by_id.get(row["quest_id"])
+        if not q:
+            continue
+        text = clean_text(q.get("Objectives")) or None
+        labels = {}
+        for i in range(1, 5):
+            target, label = q.get(f"ReqCreatureOrGOId{i}") or 0, clean_text(q.get(f"ObjectiveText{i}"))
+            if target and label:
+                labels[("npc", target) if target > 0 else ("object", -target)] = label
+        coords = json.loads(row["coords_json"] or "{}")
+        old_labels = [o.get("text") for o in coords.get("objectives", [])]
+        for o in coords.get("objectives", []):
+            o["text"] = labels.get((o.get("type"), o.get("id")), o.get("text"))
+        relabel = dict(zip(old_labels, [o.get("text") for o in coords.get("objectives", [])]))
+        lines = [relabel.get(x, x) for x in (row["objectives"] or "").splitlines()]
+        new = (text or row["text"], "\n".join(lines), json.dumps(coords))
+        if new != (row["text"], row["objectives"], row["coords_json"]):
+            conn.execute("UPDATE quests SET text=?, objectives=?, coords_json=? WHERE quest_id=?", (*new, row["quest_id"]))
+            changed += 1
+    conn.commit()
+    return changed
+
+
+def restore_npc_quotes(conn: sqlite3.Connection, tables: dict[str, list[dict]], n: int = 3) -> int:
+    """Give NPCs without quotes up to `n` lines of their own gossip, for their voice in NPC chat.
+    Returns the number of NPCs given quotes."""
+    known = {r[0] for r in conn.execute("SELECT npc_id FROM npcs WHERE quotes_json IS NULL OR quotes_json='[]'")}
+    changed = 0
+    for npc, texts in sorted(_gossip(tables).items()):
+        if npc not in known:
+            continue
+        said = list(dict.fromkeys(s for _, t in texts for s in sentences(t) if not _DULL.search(s)))[:n]
+        if said:
+            conn.execute("UPDATE npcs SET quotes_json=? WHERE npc_id=?", (json.dumps(said), npc))
+            changed += 1
+    conn.commit()
+    return changed
 
 
 def _dedupe(rows: list[dict]) -> list[dict]:

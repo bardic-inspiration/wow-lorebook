@@ -37,6 +37,8 @@ data/wiki-cache/
 data/*.sqlite
 data/*.sqlite-*
 data/*.tmp*
+# Hand-written tidbits drawn from Blizzard's game text: local builds only (D-29)
+data/local/
 
 # Local benchmark and demo output
 companion/bench-*.json

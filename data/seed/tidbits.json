@@ -1,5 +1,5 @@
 {
-  "_note": "Hand-written tidbits, read by scripts/build_db.py. Tidbits drawn from game text (quest_text, book, npc_line, item_text) go into local builds only; era 'later' is never built. Format and rules: docs/tidbits.md.",
+  "_note": "Hand-written tidbits from the wiki, read by scripts/build_db.py. Tidbits drawn from game text are kept out of git (data/local/tidbits.json, D-29); era 'later' is never built. Format and rules: docs/tidbits.md.",
   "written_at": "2026-12-16",
   "tidbits": [
     {

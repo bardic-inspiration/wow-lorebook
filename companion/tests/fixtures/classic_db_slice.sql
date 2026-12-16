@@ -8,9 +8,18 @@ CREATE TABLE `quest_template` (
   `Title` text,
   `Details` text,
   `OfferRewardText` text,
+  `Objectives` text,
+  `ObjectiveText1` text,
+  `ObjectiveText2` text,
+  `ObjectiveText3` text,
+  `ObjectiveText4` text,
+  `ReqCreatureOrGOId1` mediumint NOT NULL DEFAULT '0',
+  `ReqCreatureOrGOId2` mediumint NOT NULL DEFAULT '0',
+  `ReqCreatureOrGOId3` mediumint NOT NULL DEFAULT '0',
+  `ReqCreatureOrGOId4` mediumint NOT NULL DEFAULT '0',
   PRIMARY KEY (`entry`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
-INSERT INTO `quest_template` VALUES (20,18,'Blackrock Menace','Bring me the axes, $N.','These axes were forged in the fires of Blackrock Spire, far beyond the Burning Steppes. Marshal Marris owes you, $N. Take this coin for your trouble.'),(97279,1,'Wayward Weapons','The old watchtower above Lakeshire once guarded the road against the Gnolls of the hills.',NULL),(900,30,'A Letter from Ashenvale','Long ago the priestesses of Elune sang in Blackfathom Deeps before the sea took it.','The Moon Guard never answered Thalindra\'s letters, and the tide came anyway.');
+INSERT INTO `quest_template` VALUES (20,18,'Blackrock Menace','Bring me the axes, $N.','These axes were forged in the fires of Blackrock Spire, far beyond the Burning Steppes. Marshal Marris owes you, $N. Take this coin for your trouble.','Gather the stolen axes for the marshal.$B$BTalk to him in town.',NULL,NULL,NULL,NULL,0,0,0,0),(97279,1,'Wayward Weapons','The old watchtower above Lakeshire once guarded the road against the Gnolls of the hills.',NULL,'Drive off the raiders near the old camp.','Outrunner driven off',NULL,NULL,NULL,436,0,0,0),(900,30,'A Letter from Ashenvale','Long ago the priestesses of Elune sang in Blackfathom Deeps before the sea took it.','The Moon Guard never answered Thalindra\'s letters, and the tide came anyway.',NULL,NULL,NULL,NULL,NULL,0,0,0,0);
 
 DROP TABLE IF EXISTS `page_text`;
 CREATE TABLE `page_text` (

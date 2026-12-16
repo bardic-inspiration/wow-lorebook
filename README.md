@@ -93,7 +93,8 @@ Then download the lore database: get `lorebook.sqlite` from the
 `data/lorebook.sqlite` in this repo (or point `db_path` in the config at it). To build it yourself
 instead, see [Rebuild the database](#rebuild-the-database).
 
-The release holds tidbits from the wiki only. To add the deep cuts quoted from the game's own text
+The release holds no text from the game itself: tidbits come from the wiki only, quests have no
+log text and NPCs no speech. To add those back with the deep cuts quoted from the game's own text
 (quest completion text, books, NPC gossip), make a local build on your machine from the repo root:
 
 ```
@@ -103,7 +104,8 @@ python scripts/local_tidbits.py --out data/lorebook-local.sqlite
 The first run downloads a pinned 13 MB copy of the game text from
 [cmangos/classic-db](https://github.com/cmangos/classic-db) and checks it; it takes about ten
 seconds. Then point `db_path` at `data/lorebook-local.sqlite` (or leave out `--out` to change
-`data/lorebook.sqlite` in place). That text is Blizzard's: keep a local build to yourself and don't
+`data/lorebook.sqlite` in place). If you have the hand-written game-text tidbits, put them in
+`data/local/tidbits.json` first (git ignores that folder). That text is Blizzard's: keep a local build to yourself and don't
 publish it. See [`docs/tidbits.md`](docs/tidbits.md).
 
 Check that the strip decodes before anything else:
@@ -258,8 +260,8 @@ python scripts/coverage.py                   # what has lore and cards; fixtures
 python scripts/build_db.py --scrape --local  # a local build: adds tidbits from the game text
 ```
 
-A build without `--local` is public: its tidbits come from the wiki only, and the build stops if any
-game text got in. Check a database before you share it:
+A build without `--local` is public: its tidbits come from the wiki only, it leaves out quest log
+text and NPC speech, and the build stops if any game text got in. Check a database before you share it:
 
 ```
 cd companion && python -m lorebook.ingest.tidbits --verify ../data/lorebook.sqlite --public
@@ -290,7 +292,8 @@ about later expansions are dropped, because Forever's world is still in the Clas
   Scraped wiki pages themselves are not kept in this repo.
 - **Game text** (quest text, books, NPC gossip) is Blizzard's. Local builds quote it from
   [cmangos/classic-db](https://github.com/cmangos/classic-db) (database GPL-3.0) on your own machine;
-  the released `lorebook.sqlite` leaves it out.
+  this repo and the released `lorebook.sqlite` leave it out, apart from the names and titles of
+  NPCs, quests, items and places.
 - **Game terms:** the addon only reads game state and draws pixels, and the companion never sends
   input to the game. Still, broadcasting game state to an outside program through the screen is a grey
   area under Blizzard's terms. Use it at your own judgement.
