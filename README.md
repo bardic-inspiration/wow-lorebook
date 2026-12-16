@@ -108,29 +108,48 @@ corner (`/lore corner` in game, `--corner` here) and the colour settings above, 
 The companion talks to llama.cpp's `llama-server` through its OpenAI-compatible API. By default it
 expects text on port 8080 and vision on port 8081.
 
-Text model, any instruct GGUF:
+Prompts are short (a few hundred tokens), so a small context is enough and leaves more VRAM for the
+game. One VLM can serve both text and vision; point both endpoints at the same port in the config.
 
 ```
-llama-server -m path\to\text-model.gguf --port 8080 -c 8192 -ngl 99
+llama-server -m path\to\model.gguf --mmproj path\to\mmproj.gguf --port 8080 -c 2048 --parallel 1 -ngl 99
 ```
 
-Vision model, a VLM GGUF together with its matching multimodal projector:
-
-```
-llama-server -m path\to\vision-model.gguf --mmproj path\to\mmproj.gguf --port 8081 -c 8192 -ngl 99
-```
-
-One VLM can serve both modes. Run only the second command and point both endpoints at port 8081 in the
-config. Recent llama.cpp builds can also fetch a model and its projector for you with
+Recent llama.cpp builds can also fetch a model and its projector for you with
 `llama-server -hf <user>/<repo>`. `-ngl 99` puts every layer on the GPU; lower it if you run out of
 VRAM.
+
+Rough VRAM at Q4 with the projector and a 2048 context. These are estimates; the benchmark below
+prints what `nvidia-smi` reports.
+
+| Model | VRAM | Notes |
+|---|---|---|
+| LFM3-Omni-2B | about 2–2.5 GB | Fastest; leaves the most room for the game on an 8 GB card. |
+| gemma-3-4b-it-qat (q4_0) | about 4–4.5 GB | About 3 GB of weights plus about 0.8 GB of projector. Better prose, slower. |
+| Qwen2.5-Coder-7B-Instruct | about 5 GB, no vision | A coding model; not suited to narration. |
+
+WoW Classic itself uses one to two GB of VRAM, so on an 8 GB laptop card a 4B model is near the limit.
+
+#### Benchmark a model
+
+With `llama-server` running, time each mode with the real prompts:
+
+```
+python -m lorebook.bench --label 2B --url http://127.0.0.1:8080 --vision-url http://127.0.0.1:8080
+```
+
+It runs each mode (`location`, `npc`, `npc-greet`, `inspect`) three times and prints the median time
+to first token, total time, tokens per second and words, then one sample reply per mode. Run it again
+with the other model loaded and a different `--label` to compare. `--json out.json` saves the runs;
+`--modes location npc` picks modes; `--runs 5` changes the count. Prompt caching is turned off for
+these requests so each run does the full work.
 
 Then:
 
 ```
 python -m lorebook.app --write-config     # writes ~/.wow-lorebook/config.toml, edit the URLs if needed
 python -m lorebook.app --check            # database stats, and a one-word test reply from each model
-python -m lorebook.app --demo location    # narrates Lakeshire once, no game needed
+python -m lorebook.app --demo location    # narrates Lakeshire, no game needed; Ctrl+C or Quit to stop
 python -m lorebook.app --demo npc --say "What troubles Lakeshire?"
 python -m lorebook.app --demo inspect     # sends a synthetic screenshot to the vision model
 ```
@@ -138,16 +157,25 @@ python -m lorebook.app --demo inspect     # sends a synthetic screenshot to the 
 To see the overlays before any model is set up, start the stand-in server in a second terminal:
 `python -m lorebook.mockllm --port 8080`. It streams a canned paragraph for every request.
 
+The demo keeps running after the narration fades, with the tray and hotkeys, so you can recall it
+with `Ctrl+Alt+R`. Add `--once` to quit when it fades.
+
 ### 4. Play
 
 ```
 python -m lorebook.app
 ```
 
-- A tray icon appears. Its menu has Quest log, Edit bio, Lock / unlock narration, Dismiss and Quit.
-- **Narration overlay:** fades in, streams the answer, then fades out 25 seconds after it finishes.
-  Mouse clicks pass through it to the game. **Lock** makes it stay up and catch the mouse so you can
-  scroll; lock again to release.
+- A tray icon appears. Its menu has Show last narration, Quest log, Edit bio, Lock / unlock
+  narration, Dismiss and Quit.
+- **Narration overlay:** fades in, shows two or three sentences, then fades out 30 seconds after it
+  finishes (`narrative_seconds`; 0 keeps it up until you dismiss it). Mouse clicks pass through it
+  to the game. **Lock** makes it stay up and catch the mouse so you can scroll; lock again to release.
+- **Recall:** `Ctrl+Alt+R` (or Show last narration) brings the last narration back. Press again while
+  it's up to step back through the last 10.
+- **Speed:** the same place with the same quests answers at once from a cache, and a new subzone is
+  narrated in the background as you walk in. If the model hasn't started after 6 seconds, the facts
+  show as bullet points until it does; if it fails, they stay up.
 - **NPC chat:** a small box asks what you say. Enter speaks; an empty line just greets them. The box
   takes keyboard focus from the game while it's open.
 - **Quest log:** your active quests with objectives, marking any whose giver, turn-in or objective is
@@ -155,8 +183,8 @@ python -m lorebook.app
 - **Character bio:** `~/.wow-lorebook/bio.md` goes into every prompt. Edit it from the tray or the bio
   hotkey. The untouched template is ignored.
 
-Default hotkeys (with `pynput` installed): `Ctrl+Alt+L` lock, `Ctrl+Alt+D` dismiss, `Ctrl+Alt+Q`
-quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
+Default hotkeys (with `pynput` installed): `Ctrl+Alt+R` recall, `Ctrl+Alt+L` lock, `Ctrl+Alt+D`
+dismiss, `Ctrl+Alt+Q` quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 
 #### Settings (`~/.wow-lorebook/config.toml`)
 
@@ -165,8 +193,12 @@ quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 | `db_path` | `data/lorebook.sqlite` in this repo | Lore database |
 | `bio_path` | `~/.wow-lorebook/bio.md` | Character bio |
 | `corner`, `monitor`, `poll_hz` | `topleft`, `1`, `10` | Where and how often to read the strip |
-| `[text]`, `[vision]` | `url`, `model`, `max_tokens`, `temperature`, `timeout` | llama-server endpoints |
-| `narrative_seconds` | `25` | How long a finished narration stays up when unlocked |
+| `[text]`, `[vision]` | `url`, `model`, `max_tokens` (100), `temperature` (0.7), `timeout` | llama-server endpoints |
+| `narrative_seconds` | `30` | How long a finished narration stays up when unlocked; 0 = until dismissed |
+| `history_size` | `10` | Narrations kept for recall |
+| `fallback_seconds` | `6` | Show the facts if no reply has started by then |
+| `prewarm` | `true` | Narrate a new subzone in the background |
+| `cache_size` | `64` | Narrations kept in the in-memory cache |
 | `overlay_width`, `overlay_anchor`, `font_size` | `560`, `bottomright`, `15` | Overlay look |
 | `location_radius` | `6` | "Near you" distance, in percent of the zone map |
 | `auto_location_cooldown` | `90` | Seconds between automatic Location narrations |
@@ -176,7 +208,8 @@ quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 ## Rebuild the database
 
 The released `lorebook.sqlite` covers every Forever quest, NPC, item and object, plus wiki lore
-for Redridge Mountains and Blackfathom Deeps. To rebuild it, or to add lore for more zones:
+and fact cards for Redridge Mountains and Blackfathom Deeps. Fact cards live in
+`data/seed/fact_cards.json`; the build loads them and reports any it can't match. To rebuild it, or to add lore for more zones:
 
 ```
 bash scripts/fetch_sources.sh        # once: clones pinned Questie + QuestieDB, runs QuestieDB's

@@ -2,7 +2,7 @@
 """Reproducible lore database build.
 
     scripts/fetch_sources.sh                       # once: pinned Questie/QuestieDB + JSON export
-    python scripts/build_db.py                     # Questie data + zones + seed lore
+    python scripts/build_db.py                     # Questie data + zones + seed lore + fact cards
     python scripts/build_db.py --scrape            # also scrape seed zones from warcraft.wiki.gg
     python scripts/build_db.py --scrape --zones "Redridge Mountains" "Elwynn Forest"
 
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "companion"))
 
 from lorebook.db import connect  # noqa: E402
+from lorebook.ingest.cards import ingest_cards  # noqa: E402
 from lorebook.ingest.questie import ingest_entities, ingest_zones  # noqa: E402
 from lorebook.ingest.seed import ingest_seed  # noqa: E402
 
@@ -31,6 +32,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--build-dir", type=Path, default=ROOT / "data" / "build")
     ap.add_argument("--seed", type=Path, default=ROOT / "data" / "seed" / "lore_seed.json")
+    ap.add_argument("--cards", type=Path, default=ROOT / "data" / "seed" / "fact_cards.json")
     ap.add_argument("--out", type=Path, default=ROOT / "data" / "lorebook.sqlite")
     ap.add_argument("--scrape", action="store_true", help="fetch lore pages from the wiki")
     ap.add_argument("--zones", nargs="+", default=SEED_ZONES)
@@ -64,6 +66,9 @@ def main() -> int:
         print(f"wiki: stored {store_pages(conn, targets, pages)} entries ({len(pages)} pages found)")
         from lorebook.ingest.seed import drop_seed_where_scraped
         print(f"seed lore replaced by wiki pages: {drop_seed_where_scraped(conn)}")
+
+    cards, unmatched = ingest_cards(conn, args.cards)
+    print(f"fact cards: {cards} rows" + (f", unmatched: {unmatched}" if unmatched else ""))
 
     meta = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "client": "World of Warcraft: Forever (interface 16001)",

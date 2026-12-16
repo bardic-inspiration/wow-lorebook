@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from lorebook.db import connect
+from lorebook.ingest.cards import ingest_cards
 from lorebook.ingest.questie import ingest_entities, ingest_zones
 from lorebook.ingest.seed import ingest_seed
 
@@ -69,6 +70,21 @@ def db_path(tmp_path: Path, build_dir: Path) -> Path:
     (tmp_path / "seed.json").write_text(json.dumps(seed))
     loaded, unresolved = ingest_seed(conn, tmp_path / "seed.json")
     assert loaded == 3 and not unresolved
+    cards = {"cards": [
+        {"type": "subzone", "name": "Lakeshire", "parent": "Redridge Mountains",
+         "identity": "A lakeside town of the test.", "facts": ["Fact L1.", "Fact L2.", "Fact L3.", "Fact L4."],
+         "mood": ["quiet", "besieged"], "people": [], "hook": "Hook L.",
+         "sources": ["https://example.test/Lakeshire"]},
+        {"type": "zone", "name": "Redridge Mountains", "identity": "Test mountains.",
+         "facts": ["Fact R1.", "Fact R2.", "Fact R3."], "mood": ["green"], "people": [], "hook": "",
+         "sources": ["https://example.test/Redridge"]},
+        {"type": "npc", "name": "Marshal Marris", "ids": [382], "identity": "The test marshal.",
+         "facts": ["Marris fact 1."], "mood": [], "people": [], "hook": "",
+         "sources": ["https://example.test/Marris"]},
+    ]}
+    (tmp_path / "cards.json").write_text(json.dumps(cards))
+    written, unmatched = ingest_cards(conn, tmp_path / "cards.json")
+    assert written == 3 and not unmatched
     conn.close()
     return path
 

@@ -36,6 +36,7 @@ def image_part(img: np.ndarray, max_side: int = 1024, quality: int = 88) -> dict
 class ChatClient:
     def __init__(self, endpoint: Endpoint):
         self.ep = endpoint
+        self.last_stats: dict = {}  # llama-server's "timings" and "usage" from the last stream, if sent
 
     @property
     def url(self) -> str:
@@ -53,6 +54,7 @@ class ChatClient:
     def stream(self, messages: list[dict], cancelled: Callable[[], bool] = lambda: False,
                **overrides) -> Iterator[str]:
         """Yield content tokens as they arrive. Raises LLMError on HTTP or protocol errors."""
+        self.last_stats = {}
         body = {"model": self.ep.model, "messages": messages, "stream": True,
                 "max_tokens": self.ep.max_tokens, "temperature": self.ep.temperature, **overrides}
         req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
@@ -69,6 +71,7 @@ class ChatClient:
             if "text/event-stream" not in ctype:
                 # Server ignored stream=true: return the whole message at once.
                 data = json.loads(resp.read())
+                self.last_stats = {k: data[k] for k in ("timings", "usage") if data.get(k)}
                 text = data["choices"][0]["message"].get("content") or ""
                 if text:
                     yield text
@@ -88,6 +91,9 @@ class ChatClient:
                     continue
                 if "error" in chunk:
                     raise LLMError(str(chunk["error"]))
+                for k in ("timings", "usage"):
+                    if chunk.get(k):
+                        self.last_stats[k] = chunk[k]
                 for choice in chunk.get("choices", []):
                     tok = (choice.get("delta") or {}).get("content")
                     if tok:

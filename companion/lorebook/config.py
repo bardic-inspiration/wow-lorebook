@@ -16,8 +16,8 @@ REPO = Path(__file__).resolve().parents[2]
 class Endpoint:
     url: str
     model: str = "local"
-    max_tokens: int = 400
-    temperature: float = 0.8
+    max_tokens: int = 100  # narrations are 2 or 3 sentences; replies cut off mid-sentence are trimmed
+    temperature: float = 0.7
     timeout: float = 120.0
 
 
@@ -31,15 +31,21 @@ class Config:
     # llama.cpp `llama-server` endpoints (OpenAI-compatible). Text and vision can be one server
     # (a VLM with --mmproj answers both) or two.
     text: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8080"))
-    vision: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8081", max_tokens=300))
+    vision: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8081"))
+    # Narration
+    fallback_seconds: float = 6.0  # show the picked facts as plain text if no reply has started by then (0 = off)
+    prewarm: bool = True  # narrate a new subzone in the background so /lore loc answers at once
+    cache_size: int = 64  # narrations kept in memory, keyed by their prompt
+    history_size: int = 10  # past narrations the recall hotkey steps back through
     # Overlay
-    narrative_seconds: float = 25.0  # auto-fade after the stream ends, unless locked
+    narrative_seconds: float = 30.0  # stays this long after the text ends, unless locked (0 = until dismissed)
     overlay_width: int = 560
     overlay_anchor: str = "bottomright"  # topleft | topright | bottomleft | bottomright
     font_size: int = 15
     # Global hotkeys (need the optional `pynput` package; see README)
     hotkey_lock: str = "<ctrl>+<alt>+l"
     hotkey_dismiss: str = "<ctrl>+<alt>+d"
+    hotkey_recall: str = "<ctrl>+<alt>+r"  # show the last narration; press again to step further back
     hotkey_quests: str = "<ctrl>+<alt>+q"
     hotkey_bio: str = "<ctrl>+<alt>+b"
     location_radius: float = 6.0  # map-% radius for "nearby quest objectives"
