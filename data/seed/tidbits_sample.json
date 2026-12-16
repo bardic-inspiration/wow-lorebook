@@ -1,0 +1,60 @@
+{
+  "_note": "Sample deep-cut tidbits for review; not read by the build. Format and rules: docs/tidbits.md.",
+  "written_at": "2026-12-16",
+  "tidbits": [
+    {
+      "id": "lakeshire-festival-of-the-lake",
+      "entity_type": "subzone",
+      "entity_key": "69",
+      "attaches_to": "Lakeshire",
+      "text": "In the old Warcraft roleplaying books, Lakeshire holds a Festival of the Lake at midsummer and midwinter, with ice fishing, skating and hot wine in winter.",
+      "source_kind": "wiki_rpg",
+      "source_ref": "Lakeshire, In the RPG (Lands of Conflict)",
+      "source_url": "https://warcraft.wiki.gg/wiki/Lakeshire",
+      "license": "CC BY-SA 3.0",
+      "era": "rpg",
+      "obscurity": 3
+    },
+    {
+      "id": "lakeshire-parker-marriage",
+      "entity_type": "npc",
+      "entity_key": "464",
+      "attaches_to": "Guard Parker",
+      "text": "Darcy and Parker later marry and have a daughter, Libby.",
+      "source_kind": "wiki_history",
+      "source_ref": "Darcy Parker",
+      "source_url": "https://warcraft.wiki.gg/wiki/Darcy_Parker",
+      "license": "CC BY-SA 3.0",
+      "era": "later",
+      "obscurity": 2,
+      "era_note": "Cataclysm; excluded by default in a Classic-era setting"
+    },
+    {
+      "id": "bfd-fish-eye-ghosts",
+      "entity_type": "zone",
+      "entity_key": "719",
+      "attaches_to": "Blackfathom Deeps",
+      "text": "In the old Warcraft roleplaying books, tales at the Fish Eye Tavern say ghosts of fallen heroes haunt the Deeps, and some claim the Shadow Council uses it as a base.",
+      "source_kind": "wiki_rpg",
+      "source_ref": "Blackfathom Deeps, In the RPG (Lands of Mystery; Warcraft RPG)",
+      "source_url": "https://warcraft.wiki.gg/wiki/Blackfathom_Deeps_(Classic)",
+      "license": "CC BY-SA 3.0",
+      "era": "rpg",
+      "obscurity": 3
+    },
+    {
+      "id": "bfd-serrakis-driven-out",
+      "entity_type": "npc",
+      "entity_key": "4830",
+      "attaches_to": "Old Serra'kis",
+      "text": "Old Serra'kis is later driven from its pool by a monstrous crab that lays eggs there.",
+      "source_kind": "wiki_history",
+      "source_ref": "Old Serra'kis",
+      "source_url": "https://warcraft.wiki.gg/wiki/Old_Serra%27kis",
+      "license": "CC BY-SA 3.0",
+      "era": "later",
+      "obscurity": 3,
+      "era_note": "After the Cataclysm (Exploring Azeroth: Kalimdor); excluded by default"
+    }
+  ]
+}
