@@ -17,6 +17,27 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-26 — Fact cards for the test set
+
+`2026-12-16` · direct commit · Accepted
+
+**Decision:** The test set's zone, subzone and NPC pages get cards under the
+same rules as D-15, written zone by zone from one rule sheet and merged into
+`data/seed/fact_cards.json`. Pages about Season of Discovery, later patches,
+planned places that were never built, disambiguation and generic creature
+types go to `skip_sources`. Same-named places that share one wiki page (The
+Great Sea, the Southfury River) get one card, which applies to all of them.
+A place card with only a one-line page gets one fact from that line, or none
+and a skip when the place doesn't exist.
+
+**Why:** The coverage task needs cards for the new zones so the picker has
+sourced facts there, and the database build now belongs to that task.
+
+**Considered:** Cards for places only, leaving NPCs to query-time cards
+(NPCs with real wiki lore read much better with a card); keeping Season of
+Discovery pages, since Forever includes some of that content (left as an
+open question in `SPEC.md`).
+
 ## D-25 — Gemma 4 E4B is the default model
 
 `2026-12-16` · #5 · Accepted

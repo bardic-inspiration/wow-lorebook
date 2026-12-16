@@ -194,3 +194,6 @@ checksum is rejected, never half-read. Full layout:
 - When the zone is known but no subzone under it matches the hash, the
   resolver takes a same-named subzone from any zone (Undercity plus "Ruins of
   Lordaeron" gives Tirisfal's ruins). Keep that, or resolve to the zone alone?
+- Fact cards skip Season of Discovery pages, but Forever includes some of that
+  content (the wiki says the "Rift Away" chain is open to all classes there).
+  Which Season of Discovery NPCs and places should get cards?
