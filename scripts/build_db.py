@@ -6,8 +6,10 @@
     python scripts/build_db.py --scrape            # also scrape every zone in data/seed/coverage.json
     python scripts/build_db.py --scrape --sets test
     python scripts/build_db.py --scrape --zones "Redridge Mountains" "Elwynn Forest"
+    python scripts/build_db.py --scrape --local    # also tidbits from Blizzard's game text (your own machine only)
 
-Output: data/lorebook.sqlite (rebuilt from scratch each run).
+Output: data/lorebook.sqlite (rebuilt from scratch each run). Without --local it is a public build:
+its tidbits come from the wiki only, and the build fails if any game text got in (docs/tidbits.md).
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ from lorebook.ingest.cards import ingest_cards  # noqa: E402
 from lorebook.ingest.coverage import add_extra_subzones, load_coverage  # noqa: E402
 from lorebook.ingest.questie import ingest_entities, ingest_zones  # noqa: E402
 from lorebook.ingest.seed import ingest_seed  # noqa: E402
+from lorebook.ingest import tidbits  # noqa: E402
 
 
 def main() -> int:
@@ -45,6 +48,12 @@ def main() -> int:
     ap.add_argument("--wiki-mode", choices=["html", "api"], default="html",
                     help="html: article pages (allowed by warcraft.wiki.gg robots.txt); api: MediaWiki API")
     ap.add_argument("--delay", type=float, default=1.5, help="seconds between wiki requests")
+    ap.add_argument("--tidbits", type=Path, default=ROOT / "data" / "seed" / "tidbits.json")
+    ap.add_argument("--local", action="store_true",
+                    help="local build: add tidbits from Blizzard's game text (never publish the result)")
+    ap.add_argument("--dump-dir", type=Path, default=ROOT / ".sources" / "classic-db",
+                    help="where --local keeps the pinned cmangos/classic-db dump")
+    ap.add_argument("--dump", type=Path, help="with --local: read this classic-db dump instead of the pinned one")
     args = ap.parse_args()
 
     if not (args.build_dir / "quest.jsonl").exists():
@@ -65,6 +74,7 @@ def main() -> int:
     loaded, unresolved = ingest_seed(conn, args.seed)
     print(f"seed lore: {loaded} entries" + (f", unresolved: {unresolved}" if unresolved else ""))
 
+    rpg_rows: list[dict] = []
     if args.scrape:
         from lorebook.ingest.wiki import WikiClient, build_targets, store_pages
         client = WikiClient(args.wiki_base, delay=args.delay, cache_dir=args.cache, mode=args.wiki_mode)
@@ -72,11 +82,24 @@ def main() -> int:
         print(f"wiki: {len(targets)} target pages for {len(zones)} zones")
         pages = client.fetch((t.page_title for t in targets), progress=print)
         print(f"wiki: stored {store_pages(conn, targets, pages)} entries ({len(pages)} pages found)")
+        rpg_rows = tidbits.rpg_tidbits(targets, pages)
         from lorebook.ingest.seed import drop_seed_where_scraped
         print(f"seed lore replaced by wiki pages: {drop_seed_where_scraped(conn)}")
 
     cards, unmatched = ingest_cards(conn, args.cards)
     print(f"fact cards: {cards} rows" + (f", unmatched: {unmatched}" if unmatched else ""))
+
+    seed_tidbits = tidbits.load_seed(args.tidbits)
+    written, held, unresolved = tidbits.ingest(conn, seed_tidbits + rpg_rows, local=False)
+    dropped = tidbits.drop_unmatched_wiki(conn)
+    print(f"tidbits: {written - dropped} from the wiki and our own words"
+          + (f", unresolved: {unresolved}" if unresolved else ""))
+    if args.local:
+        seed_n, quoted = tidbits.add_game_text(conn, seed_tidbits, args.dump_dir, args.dump)
+        print(f"tidbits (local): {seed_n} hand-written from game text, {quoted} quoted from game text")
+    else:
+        print(f"tidbits: {held} hand-written from game text left out (public build)")
+    tidbits.set_mode(conn, local=args.local)
 
     meta = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "client": "World of Warcraft: Forever (interface 16001)",

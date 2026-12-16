@@ -27,6 +27,7 @@ from . import bio as biomod
 from . import config as cfgmod
 from .capture import inspect_crops
 from .context import ContextBuilder, Prompt, resolve_place
+from .tidbitpick import SeenList
 from .db import LoreDB
 from .demo import demo_state
 from .facts import tidy
@@ -188,9 +189,10 @@ class Controller(QObject):
         self._fallback = QTimer(self, singleShot=True)
         self._fallback.timeout.connect(self._show_fallback)
         self._streamed = False
+        self.tidbits_seen = SeenList(cfg.tidbits_seen_path or None, cfg.tidbit_memory)
 
     def builder(self) -> ContextBuilder:
-        return ContextBuilder(self.db, self.bio_text, self.cfg.location_radius)
+        return ContextBuilder(self.db, self.bio_text, self.cfg.location_radius, self.tidbits_seen)
 
     # ---- state ------------------------------------------------------------------------------
     def on_state(self, state: GameState, prewarm: bool = True) -> None:
@@ -362,6 +364,7 @@ class Controller(QObject):
             del self.npc_history[npc_id][:-6]
             self._pending_npc = None
         self.history.appendleft({"title": prompt.title, "text": text, "sources": prompt.sources})
+        self.tidbits_seen.mark(prompt.tidbit_id)
         self.narration_finished.emit(text)
 
     def _failed(self, worker: LLMWorker, prompt: Prompt, err: str, current: bool = True) -> None:
@@ -374,6 +377,7 @@ class Controller(QObject):
             # Model down or failing: the facts themselves, plainly.
             self.overlay.show_message(prompt.title, prompt.fallback, prompt.sources, note="The narrator is silent.")
             self.history.appendleft({"title": prompt.title, "text": prompt.fallback, "sources": prompt.sources})
+            self.tidbits_seen.mark(prompt.tidbit_id)
         else:
             self.overlay.append(("\n\n" if self.overlay.text else "") + f"[The narrator is silent: {err}]")
             self.overlay.finish(prompt.sources)

@@ -93,6 +93,19 @@ Then download the lore database: get `lorebook.sqlite` from the
 `data/lorebook.sqlite` in this repo (or point `db_path` in the config at it). To build it yourself
 instead, see [Rebuild the database](#rebuild-the-database).
 
+The release holds tidbits from the wiki only. To add the deep cuts quoted from the game's own text
+(quest completion text, books, NPC gossip), make a local build on your machine from the repo root:
+
+```
+python scripts/local_tidbits.py --out data/lorebook-local.sqlite
+```
+
+The first run downloads a pinned 13 MB copy of the game text from
+[cmangos/classic-db](https://github.com/cmangos/classic-db) and checks it; it takes about ten
+seconds. Then point `db_path` at `data/lorebook-local.sqlite` (or leave out `--out` to change
+`data/lorebook.sqlite` in place). That text is Blizzard's: keep a local build to yourself and don't
+publish it. See [`docs/tidbits.md`](docs/tidbits.md).
+
 Check that the strip decodes before anything else:
 
 ```
@@ -216,6 +229,8 @@ dismiss, `Ctrl+Alt+Q` quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 | `[text]`, `[vision]` | `url`, `model`, `max_tokens` (100), `temperature` (0.7), `timeout` | llama-server endpoints |
 | `narrative_seconds` | `30` | How long a finished narration stays up when unlocked; 0 = until dismissed |
 | `history_size` | `10` | Narrations kept for recall |
+| `tidbit_memory` | `20` | A tidbit isn't used again for this many narrations |
+| `tidbits_seen_path` | `~/.wow-lorebook/tidbits_seen.json` | Where the recently shown tidbits are kept |
 | `fallback_seconds` | `6` | Show the facts if no reply has started by then |
 | `prewarm` | `true` | Narrate a new subzone in the background |
 | `cache_size` | `64` | Narrations kept in the in-memory cache |
@@ -240,6 +255,14 @@ python scripts/build_db.py --scrape          # + wiki lore for every zone in dat
 python scripts/build_db.py --scrape --sets prototype                 # only some sets of that list
 python scripts/build_db.py --scrape --zones "Duskwood" "Wetlands"    # or other zones
 python scripts/coverage.py                   # what has lore and cards; fixtures against the database
+python scripts/build_db.py --scrape --local  # a local build: adds tidbits from the game text
+```
+
+A build without `--local` is public: its tidbits come from the wiki only, and the build stops if any
+game text got in. Check a database before you share it:
+
+```
+cd companion && python -m lorebook.ingest.tidbits --verify ../data/lorebook.sqlite --public
 ```
 
 Scraped pages are cached in `data/wiki-cache/`. To add a zone for good, follow
@@ -265,6 +288,9 @@ about later expansions are dropped, because Forever's world is still in the Clas
   licence. Every lore row keeps its page URL, and the overlay credits the pages it used. The wiki's
   robots.txt says `ai-train=no`, and nothing here trains a model; lore is only looked up at play time.
   Scraped wiki pages themselves are not kept in this repo.
+- **Game text** (quest text, books, NPC gossip) is Blizzard's. Local builds quote it from
+  [cmangos/classic-db](https://github.com/cmangos/classic-db) (database GPL-3.0) on your own machine;
+  the released `lorebook.sqlite` leaves it out.
 - **Game terms:** the addon only reads game state and draws pixels, and the companion never sends
   input to the game. Still, broadcasting game state to an outside program through the screen is a grey
   area under Blizzard's terms. Use it at your own judgement.

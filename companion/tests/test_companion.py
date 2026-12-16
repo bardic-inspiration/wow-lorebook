@@ -289,7 +289,8 @@ def test_quest_panel(qapp):
 def _controller(db_path, tmp_path, url, **kw):
     from lorebook.app import Controller
 
-    cfg = cfgmod.Config(db_path=str(db_path), bio_path=str(tmp_path / "bio.md"))
+    cfg = cfgmod.Config(db_path=str(db_path), bio_path=str(tmp_path / "bio.md"),
+                        tidbits_seen_path=str(tmp_path / "seen.json"))
     cfg.text.url = cfg.vision.url = url
     return Controller(cfg, LoreDB(db_path), ask_npc_line=False, **kw)
 
