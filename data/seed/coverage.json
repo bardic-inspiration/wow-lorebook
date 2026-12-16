@@ -1,5 +1,5 @@
 {
-  "_note": "Which zones get wiki lore, fact cards and resolution fixtures. Adding a zone is one entry here; scripts/build_db.py --scrape reads this file. 'set' groups zones (prototype = the first two, test = the representative test set). 'extra_subzones' names in-game subzones that Questie's zone data lacks (city districts, dungeon rooms), taken from the zone's wiki page; they become synthetic subzones so the strip's subzone hash resolves. See SPEC.md 'Data' and docs/coverage.md.",
+  "_note": "Which zones get wiki lore, fact cards and resolution fixtures. Adding a zone is one entry here; scripts/build_db.py --scrape reads this file. 'set' groups zones (prototype = the first two, test = the representative test set, wave2 and wave3 = the waves in docs/coverage.md). 'extra_subzones' names in-game subzones that Questie's zone data lacks (city districts, dungeon rooms), taken from the zone's wiki page; they become synthetic subzones so the strip's subzone hash resolves. See SPEC.md 'Data' and docs/coverage.md.",
   "max_npcs": 40,
   "zones": [
     {"name": "Redridge Mountains", "set": "prototype", "why": "Alliance leveling zone; the original prototype"},
@@ -20,7 +20,26 @@
     {"name": "Ragefire Chasm", "set": "test", "why": "dungeon inside a capital city"},
     {"name": "Scarlet Monastery", "set": "test", "why": "four wings under one instance map"},
     {"name": "Blackrock Depths", "set": "test", "why": "large dungeon spread over two maps"},
-    {"name": "Molten Core", "set": "test", "why": "40-player raid deep in Blackrock Mountain"}
+    {"name": "Molten Core", "set": "test", "why": "40-player raid deep in Blackrock Mountain"},
+    {"name": "Dun Morogh", "set": "wave2", "why": "Alliance starting zone (dwarves and gnomes), Coldridge Valley"},
+    {"name": "Mulgore", "set": "wave2", "why": "Horde starting zone (tauren), Camp Narache and Bloodhoof Village"},
+    {"name": "Ironforge", "set": "wave2", "why": "dwarven capital inside the mountain; its wards are missing from Questie"},
+    {"name": "Darnassus", "set": "wave2", "why": "night elf capital in the boughs of Teldrassil"},
+    {"name": "Thunder Bluff", "set": "wave2", "why": "tauren capital on mesas joined by rope bridges"},
+
+    {"name": "Darkshore", "set": "wave3", "why": "Alliance zone along Kalimdor's northern coast, Auberdine"},
+    {"name": "Loch Modan", "set": "wave3", "why": "Alliance zone with the Stonewrought Dam, Thelsamar"},
+    {"name": "Silverpine Forest", "set": "wave3", "why": "Horde zone between Tirisfal and Hillsbrad, Shadowfang Keep above it"},
+    {"name": "Ashenvale", "set": "wave3", "why": "contested night elf forest under orc logging"},
+    {"name": "Stonetalon Mountains", "set": "wave3", "why": "contested peaks, the Venture Company and Stonetalon Peak"},
+    {"name": "Wetlands", "set": "wave3", "why": "Alliance marshes between Loch Modan and Arathi, Menethil Harbor"},
+    {"name": "Hillsbrad Foothills", "set": "wave3", "why": "contested farmland, Southshore and Tarren Mill"},
+    {"name": "Duskwood", "set": "wave3", "why": "Alliance zone under endless night, Darkshire"},
+    {"name": "Thousand Needles", "set": "wave3", "why": "contested canyon of mesas, Freewind Post and the Shimmering Flats"},
+    {"name": "Shadowfang Keep", "set": "wave3", "why": "dungeon in Arugal's keep in Silverpine Forest"},
+    {"name": "The Stockade", "set": "wave3", "why": "dungeon in Stormwind's prison"},
+    {"name": "Gnomeregan", "set": "wave3", "why": "dungeon in the irradiated gnome capital below Dun Morogh"},
+    {"name": "Razorfen Kraul", "set": "wave3", "why": "quilboar dungeon in the southern Barrens"}
   ],
   "extra_subzones": {
     "Stormwind City": ["Trade District", "Cathedral Square", "Old Town", "Dwarven District", "Mage Quarter",
@@ -28,6 +47,9 @@
     "Orgrimmar": ["Valley of Strength", "The Drag", "Valley of Honor", "Cleft of Shadow", "Valley of Wisdom",
                   "Valley of Spirits"],
     "Undercity": ["The Trade Quarter", "The Magic Quarter", "The Rogues' Quarter", "The Apothecarium",
-                  "The War Quarter", "The Royal Quarter", "The Sewers", "The Canals"]
+                  "The War Quarter", "The Royal Quarter", "The Sewers", "The Canals"],
+    "Ironforge": ["The Commons", "The Great Forge", "The Military Ward", "The Mystic Ward", "Tinker Town",
+                  "Hall of Explorers", "The High Seat"],
+    "Darnassus": ["Temple of the Moon"]
   }
 }

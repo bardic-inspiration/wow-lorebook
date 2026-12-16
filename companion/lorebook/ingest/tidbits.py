@@ -24,6 +24,9 @@ from .wiki import Page, Target, clean_wikitext, split_sections
 
 GAME_TEXT_KINDS = ("quest_text", "book", "npc_line", "item_text")
 WIKI_KINDS = ("wiki_rpg", "wiki_history", "wiki_notes")
+# Our own extrapolation from cited wiki lore: connections and implications drawn from the sources,
+# never new events (D-30). Always names its basis in source_ref and source_url.
+DERIVED_KINDS = ("derivative",)
 NARRATED_ERAS = ("classic", "rpg")
 
 SCHEMA = """
@@ -32,7 +35,7 @@ CREATE TABLE IF NOT EXISTS tidbits (
     entity_type     TEXT NOT NULL,      -- zone | dungeon | subzone | npc
     entity_key      TEXT NOT NULL,      -- area ID or NPC ID, as in fact_cards
     text            TEXT NOT NULL,      -- one or two sentences
-    source_kind     TEXT NOT NULL,      -- quest_text | book | npc_line | item_text | wiki_rpg | wiki_history
+    source_kind     TEXT NOT NULL,      -- quest_text | book | npc_line | item_text | wiki_* | derivative
     source_ref      TEXT NOT NULL,      -- row or section: 'quest 131', 'page_text 797'
     source_url      TEXT NOT NULL,
     license         TEXT NOT NULL,
@@ -51,6 +54,11 @@ COLUMNS = ("id", "entity_type", "entity_key", "text", "source_kind", "source_ref
 
 class PublicBuildError(RuntimeError):
     pass
+
+
+def is_derivative(t: dict) -> bool:
+    """True for a tidbit we extrapolated from the wiki in our own words, rather than one it states."""
+    return t["source_kind"] in DERIVED_KINDS
 
 
 def is_game_text(t: dict) -> bool:
@@ -79,6 +87,8 @@ def ingest(conn: sqlite3.Connection, rows: list[dict], local: bool) -> tuple[int
         if is_game_text(t) and not local:
             held += 1
             continue
+        if is_derivative(t) and not (t.get("source_url", "").startswith("https://") and t.get("source_ref")):
+            raise ValueError(f"derivative tidbit {t['id']} must cite its basis (source_url and source_ref)")
         if not _exists(conn, t["entity_type"], t["entity_key"]):
             unresolved.append(t["id"])
             continue

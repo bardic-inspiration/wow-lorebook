@@ -3,7 +3,7 @@
 Deep-cut lore: short, sourced facts that tell players what the screen doesn't. Fact cards
 ([SPEC.md](../SPEC.md) "Data") describe a place; tidbits add what most players never read. This
 page covers where tidbits come from, the public and local builds, and how narration uses them.
-Choices behind it: [`DECISIONS.md`](../DECISIONS.md) D-23, D-27 and D-28.
+Choices behind it: [`DECISIONS.md`](../DECISIONS.md) D-23, D-27, D-28 and D-30.
 
 ## Sources
 
@@ -41,13 +41,21 @@ with `context` saying who says it or where it is written), that:
 Out-of-character facts (developer jokes, cut content, map shapes) are not tidbits: they break
 immersion.
 
+### Derivative tidbits
+
+A `derivative` tidbit is our own extrapolation from the wiki (D-30): it joins facts from its
+cited pages, or draws out what they imply, such as a link between two places, a consequence of a
+stated fact, or what a traveller would notice there. It never adds an event, person, date or
+relationship the sources don't state. `source_url` is its main page and `source_ref` names every
+page and section it builds on; the build refuses a derivative tidbit without both. It is public,
+licensed CC BY-SA 3.0 like the pages it adapts, and its kind tells it apart from what a page
+states. Era is `classic`, or `rpg` when it builds on the RPG books.
+
 ## Public and local builds
 
 Tidbits taken from Blizzard's game text stay on each player's own machine (D-27), and so does
 every other piece of game text the build would otherwise load (D-29):
 
-| Build | Made by | Tidbits | Share it? |
-|---|---|---|---|
 | Build | Made by | Tidbits | Other text | Share it? |
 |---|---|---|---|---|
 | **public** | `scripts/build_db.py`; the GitHub release | From the wiki only: every "In the RPG" section of a page the build scraped (`wiki_rpg`, era `rpg`), and the hand-written wiki tidbits in [`data/seed/tidbits.json`](../data/seed/tidbits.json) | No quest log text, generated objective labels ("Slay Blackrock Outrunner"), no NPC speech, wiki pages without their Quotes, Gossip, On-click and Adventure Guide sections | Yes |
@@ -114,7 +122,7 @@ CREATE TABLE tidbits (
     entity_type     TEXT NOT NULL,      -- zone | dungeon | subzone | npc
     entity_key      TEXT NOT NULL,      -- area ID or NPC ID, as in fact_cards
     text            TEXT NOT NULL,      -- one or two sentences
-    source_kind     TEXT NOT NULL,      -- quest_text | book | npc_line | item_text | wiki_rpg | wiki_history
+    source_kind     TEXT NOT NULL,      -- quest_text | book | npc_line | item_text | wiki_* | derivative
     source_ref      TEXT NOT NULL,      -- row or section: 'quest 131', 'page_text 797'
     source_url      TEXT NOT NULL,
     license         TEXT NOT NULL,

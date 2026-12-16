@@ -42,14 +42,32 @@ those Questie places in the zone; NPC pages are capped at 40 a zone.
 | Scarlet Monastery | yes | yes | 0 (0 / 0) | 41 (34 / 34) |
 | Blackrock Depths | yes | yes | 0 (0 / 0) | 28 (18 / 18) |
 | Molten Core | yes | yes | 0 (0 / 0) | 54 (39 / 38) |
+| Dun Morogh | yes | yes | 27 (25 / 25) | 234 (36 / 37) |
+| Mulgore | yes | yes | 27 (18 / 18) | 192 (27 / 27) |
+| Ironforge | yes | yes | 8 (8 / 8) | 233 (38 / 38) |
+| Darnassus | yes | yes | 6 (6 / 6) | 165 (38 / 38) |
+| Thunder Bluff | yes | yes | 4 (4 / 4) | 147 (39 / 39) |
+| Darkshore | yes | yes | 17 (17 / 17) | 155 (37 / 37) |
+| Loch Modan | yes | yes | 16 (16 / 16) | 154 (39 / 39) |
+| Silverpine Forest | yes | yes | 25 (24 / 24) | 142 (33 / 33) |
+| Ashenvale | yes | yes | 42 (42 / 41) | 303 (29 / 28) |
+| Stonetalon Mountains | yes | yes | 19 (18 / 18) | 130 (36 / 36) |
+| Wetlands | yes | yes | 25 (25 / 25) | 216 (25 / 24) |
+| Hillsbrad Foothills | yes | yes | 17 (16 / 15) | 173 (37 / 37) |
+| Duskwood | yes | yes | 20 (18 / 18) | 166 (34 / 34) |
+| Thousand Needles | yes | yes | 21 (18 / 18) | 154 (33 / 33) |
+| Shadowfang Keep | yes | yes | 0 (0 / 0) | 33 (27 / 27) |
+| The Stockade | yes | yes | 0 (0 / 0) | 11 (11 / 11) |
+| Gnomeregan | yes | yes | 0 (0 / 0) | 63 (30 / 25) |
+| Razorfen Kraul | yes | yes | 0 (0 / 0) | 41 (36 / 36) |
 
 | Classic-era world | Total | With wiki or seed lore | With an authored card |
 |---|---|---|---|
-| Zones and instances | 75 | 18 | 18 |
-| Subzones | 1037 | 241 | 241 |
-| NPCs | 12294 | 580 | 579 |
+| Zones and instances | 75 | 36 | 36 |
+| Subzones | 1045 | 496 | 494 |
+| NPCs | 12294 | 1165 | 1158 |
 
-The database holds 839 wiki lore entries and 838 fact card rows, and all 38 fixtures resolve.
+The database holds 1,697 wiki lore entries and 1,688 fact card rows, and all 58 fixtures resolve.
 Rerun the script after a build for current counts.
 
 ## Plan for the whole world
@@ -63,17 +81,18 @@ pages, under two hours. Every NPC would be about 13,000 pages, five to six hours
 
 **Fact cards** are the slow part: they are written from each page by hand (D-15). Cards for every
 zone and subzone are about 1,100; NPC cards come for the NPCs with real wiki lore, and the rest
-get a card built at query time from Questie data. The test set's 720 new cards took six batches
-written side by side in one session, so the rest of the world is roughly four more sessions like it.
+get a card built at query time from Questie data. Waves 2 and 3 (18 places, about 830 cards and
+300 tidbits) took one session with the zones written side by side, so the rest of the world is
+roughly three more sessions like it.
 
 Proposed waves, each one an edit to the coverage list plus fixtures and cards:
 
 1. **Test set** (done): 18 places covering both factions, cities, dungeons and a raid.
-2. **The other starting zones and capitals:** Dun Morogh, Mulgore, Ironforge, Darnassus, Thunder
-   Bluff, each city with its districts.
-3. **Levels 10 to 30:** Darkshore, Loch Modan, Silverpine Forest, Ashenvale, Stonetalon Mountains,
-   Wetlands, Hillsbrad Foothills, Duskwood, Thousand Needles, with Shadowfang Keep, The Stockade,
-   Gnomeregan and Razorfen Kraul.
+2. **The other starting zones and capitals** (done): Dun Morogh, Mulgore, Ironforge, Darnassus,
+   Thunder Bluff, each city with its districts.
+3. **Levels 10 to 30** (done): Darkshore, Loch Modan, Silverpine Forest, Ashenvale, Stonetalon
+   Mountains, Wetlands, Hillsbrad Foothills, Duskwood, Thousand Needles, with Shadowfang Keep, The
+   Stockade, Gnomeregan and Razorfen Kraul.
 4. **Levels 30 to 50:** Alterac Mountains, Arathi Highlands, Desolace, Dustwallow Marsh, Badlands,
    Swamp of Sorrows, The Hinterlands, Feralas, Tanaris, with Razorfen Downs, Uldaman, Maraudon,
    Zul'Farrak and the Sunken Temple.
@@ -88,5 +107,12 @@ Proposed waves, each one an edit to the coverage list plus fixtures and cards:
 - Onyxia's Lair, Zul'Farrak's instance map and the Ruins of Ahn'Qiraj are missing from Questie's
   zone data, so they can't resolve yet. Zul'Gurub is an outdoor area of Stranglethorn Vale there.
 - Questie lists no rooms for Scarlet Monastery's wings, Blackrock Depths, Wailing Caverns, Ragefire
-  Chasm or Molten Core; those resolve to the instance alone until their subzone text is known.
-- City district names come from the wiki, not a client. They need checking in game.
+  Chasm, Molten Core, Shadowfang Keep, The Stockade, Gnomeregan or Razorfen Kraul; those resolve to
+  the instance alone until their subzone text is known.
+- Many wiki pages for these dungeons now describe their Cataclysm rework (Shadowfang Keep, Razorfen
+  Kraul) or Season of Discovery additions (Gnomeregan). Their cards keep the Classic-era state only,
+  so some boss cards are thin until the wiki's "(Classic)" pages are scraped too.
+- Wiki pages and Questie can list Season of Discovery NPCs (IDs above 200000) beside Classic ones;
+  cards name only the Classic IDs, and SoD-only pages are in `skip_sources`.
+- City district names (Ironforge's and Darnassus's included) come from the wiki, not a client.
+  They need checking in game.
