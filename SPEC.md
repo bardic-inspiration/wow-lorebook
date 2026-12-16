@@ -142,8 +142,22 @@ checksum is rejected, never half-read. Full layout:
   the build drops their lore. Entities without a card get one at query time:
   NPCs from their Questie record and the first sentences of their lore, places
   from the first sentences of their lore, quests from their objectives.
-- Dungeon rooms Questie lacks are added as synthetic subzones so the strip's
-  subzone hash still resolves (see D-10).
+- **Coverage list:** `data/seed/coverage.json` names the zones that get wiki
+  lore, grouped in sets (`prototype`, `test`), and the per-zone page limit for
+  NPCs. Adding a zone is one entry there; `build_db.py --scrape` reads it
+  (`--sets`, `--zones` narrow it). See D-20. What's covered, and the plan for
+  the rest of the world, is in [`docs/coverage.md`](docs/coverage.md).
+- In-game subzones Questie lacks are added as synthetic subzones so the
+  strip's subzone hash still resolves: dungeon rooms from seed lore (see D-10)
+  and city districts from the coverage list's `extra_subzones`, taken from the
+  zone's wiki page. A synthetic subzone's ID comes from its parent and name, so
+  one name can live in two zones (see D-22).
+- **Resolution fixtures:** `companion/tests/fixtures/game_states.json` holds
+  game states for every coverage zone and the zone, subzone and NPC each
+  should resolve to. The tests run them against a slice of the real Questie
+  data (`fixtures/world_slice`, cut by `scripts/make_fixture_slice.py`);
+  `scripts/coverage.py` runs them against the built database and reports
+  coverage counts (see D-21).
 - `scripts/build_db.py` rebuilds `data/lorebook.sqlite` from scratch; FTS5
   indexes the lore text. The database records its sources in a `meta` table.
 - Generated data stays out of git; the built database is published as a
@@ -168,5 +182,13 @@ checksum is rejected, never half-read. Full layout:
   PC.
 - Do the Qt overlays stay on top and click-through over the game on Windows,
   and do the `pynput` hotkeys work while the game has focus?
-- Which zones get wiki lore and fact cards next? Today: Redridge Mountains
-  and Blackfathom Deeps.
+- Do the synthetic city district names match `GetSubZoneText()` in game, and
+  do the fixtures' uiMap IDs match what a Forever client sends in dungeons?
+  Both come from the wiki and Questie, not from a client.
+- What subzone text does a client report inside Scarlet Monastery's wings and
+  Blackrock Depths? Questie lists no rooms for them.
+- Onyxia's Lair is not in Questie's zone data, so it can't resolve. Is it in
+  Forever's data under another name?
+- When the zone is known but no subzone under it matches the hash, the
+  resolver takes a same-named subzone from any zone (Undercity plus "Ruins of
+  Lordaeron" gives Tirisfal's ruins). Keep that, or resolve to the zone alone?

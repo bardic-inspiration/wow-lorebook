@@ -214,10 +214,15 @@ and fact cards for Redridge Mountains and Blackfathom Deeps. Fact cards live in
 ```
 bash scripts/fetch_sources.sh        # once: clones pinned Questie + QuestieDB, runs QuestieDB's
                                      # Forever export, converts it to data/build/*.jsonl
-python scripts/build_db.py                                   # Questie data + zones + seed lore
-python scripts/build_db.py --scrape                          # + wiki lore (uses data/wiki-cache)
-python scripts/build_db.py --scrape --cache data/wiki-cache --zones "Redridge Mountains" "Elwynn Forest" "Westfall"
+python scripts/build_db.py                   # Questie data + zones + seed lore + fact cards
+python scripts/build_db.py --scrape          # + wiki lore for every zone in data/seed/coverage.json
+python scripts/build_db.py --scrape --sets prototype                 # only some sets of that list
+python scripts/build_db.py --scrape --zones "Duskwood" "Wetlands"    # or other zones
+python scripts/coverage.py                   # what has lore and cards; fixtures against the database
 ```
+
+Scraped pages are cached in `data/wiki-cache/`. To add a zone for good, follow
+[`docs/coverage.md`](docs/coverage.md) "Adding a zone".
 
 `fetch_sources.sh` needs bash, git and a Lua interpreter (Git Bash or WSL on Windows; it falls back
 to the Lua binary that ships in QuestieDB's `tools/`). The pinned revisions are recorded in

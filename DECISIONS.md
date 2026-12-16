@@ -17,6 +17,60 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-22 — Synthetic subzone IDs include the parent
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** A synthetic subzone's area ID is a negative CRC-32 of its
+parent's area ID and its name, not of its name alone.
+
+**Why:** Stormwind City and Undercity both have a district called The Canals;
+with the old ID, the second row replaced the first.
+
+## D-21 — Resolution fixtures on a committed slice of Questie data
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** Game-state fixtures for every coverage zone live in
+`companion/tests/fixtures/game_states.json`. The tests build a database from
+a small committed slice of the real zone and NPC data (about 25 KB, cut by
+`scripts/make_fixture_slice.py`), and `scripts/coverage.py` runs the same
+fixtures against the full built database. A test fails if a coverage zone has
+no fixture.
+
+**Why:** The developer asked for a broader range of test fixtures to work
+toward full coverage. `data/build/` is not in git (D-11), so `check` needs a
+slice to test against real IDs and name clashes. The slice is GPL-3.0 like the
+data it comes from (D-5).
+
+**Considered:** Hand-made zone rows like `conftest.py` (would not catch
+clashes in the real data); tests against the built database (absent in CI, so
+they would skip).
+
+## D-20 — A coverage list drives the scraper; a representative test set
+
+`2026-12-16` · #PR · Accepted
+
+**Decision:** `data/seed/coverage.json` lists the zones to scrape in sets, the
+NPC page limit and subzones Questie lacks; `build_db.py --scrape` reads it by
+default. The `test` set adds 16 places: four starting zones (Elwynn Forest,
+Teldrassil, Durotar, Tirisfal Glades), three capitals (Stormwind City,
+Orgrimmar, Undercity), Westfall (an outdoor dungeon entrance), The Barrens and
+Stranglethorn Vale (the zones with the most subzones, with neutral ports),
+five dungeons (The Deadmines, Wailing Caverns, Ragefire Chasm, Scarlet
+Monastery, Blackrock Depths) and the Molten Core raid. City districts missing
+from Questie are listed as extra subzones from each city's wiki page.
+
+**Why:** The developer wants to work toward the whole game world and asked for
+broader fixtures. The set stresses both factions, both continents, cities
+with no subzone data, zones with many subzones, dungeons with several maps or
+wings, a dungeon inside a city, and a raid. A list keeps adding zones to a data
+change.
+
+**Considered:** Scraping the whole world now (about 15,000 pages at the
+polite rate, and fact cards can't keep up); passing zones on the command line
+only (no record of what's covered).
+
 ## D-19 — Fix faction names in NPC lines
 
 `2026-12-16` · #PR · Accepted
