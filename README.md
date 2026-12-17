@@ -192,8 +192,8 @@ python -m lorebook.app --demo inspect     # sends a synthetic screenshot to the 
 To see the overlays before any model is set up, start the stand-in server in a second terminal:
 `python -m lorebook.mockllm --port 8080`. It streams a canned paragraph for every request.
 
-The demo keeps running after the narration fades, with the tray and hotkeys, so you can recall it
-with `Ctrl+Alt+R`. Add `--once` to quit when it fades.
+The demo keeps running after the narration fades, with the tray and hotkeys, so you can open it
+again in the journal with `Ctrl+Alt+R`. Add `--once` to quit when it fades.
 
 ### 4. Play
 
@@ -201,13 +201,14 @@ with `Ctrl+Alt+R`. Add `--once` to quit when it fades.
 python -m lorebook.app
 ```
 
-- A tray icon appears. Its menu has Show last narration, Quest log, Edit bio, Lock / unlock
+- A tray icon appears. Its menu has Lorebook journal, Quest log, Edit bio, Lock / unlock
   narration, Dismiss and Quit.
 - **Narration overlay:** a dark panel at bottom centre, above your action bars. It fades in, shows two or three sentences, then fades out 30 seconds after it
   finishes (`narrative_seconds`; 0 keeps it up until you dismiss it). Mouse clicks pass through it
   to the game. **Lock** makes it stay up and catch the mouse so you can scroll; lock again to release.
-- **Recall:** `Ctrl+Alt+R` (or Show last narration) brings the last narration back. Press again while
-  it's up to step back through the last 10.
+- **Journal:** `Ctrl+Alt+R` (or Lorebook journal in the tray) opens a book of the last 10 narrations,
+  each with the facts it drew on and links to its wiki pages. Click an entry or use Older / Newer;
+  Esc or `Ctrl+Alt+R` closes it.
 - **Speed:** the same place with the same quests answers at once from a cache, and a new subzone is
   narrated in the background as you walk in. If the model hasn't started after 6 seconds, the facts
   show as bullet points until it does; if it fails, they stay up.
@@ -230,7 +231,7 @@ dismiss, `Ctrl+Alt+Q` quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 | `corner`, `monitor`, `poll_hz` | `topleft`, `1`, `10` | Where and how often to read the strip |
 | `[text]`, `[vision]` | `url`, `model`, `max_tokens` (100), `temperature` (0.7), `timeout` | llama-server endpoints |
 | `narrative_seconds` | `30` | How long a finished narration stays up when unlocked; 0 = until dismissed |
-| `history_size` | `10` | Narrations kept for recall |
+| `history_size` | `10` | Narrations kept in the journal |
 | `tidbit_memory` | `20` | A tidbit isn't used again for this many narrations |
 | `tidbits_seen_path` | `~/.wow-lorebook/tidbits_seen.json` | Where the recently shown tidbits are kept |
 | `fallback_seconds` | `6` | Show the facts if no reply has started by then |

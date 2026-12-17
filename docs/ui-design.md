@@ -152,9 +152,9 @@ a `/reload`.
 ## Open questions
 
 Settled and built: the dark panel by default with parchment as a setting,
-bottom centre, and the bundled open fonts (D-32). Still open:
+bottom centre, and the bundled open fonts (D-32); the parchment journal for
+recall (D-35). Still open:
 
 - Go ahead with protocol v2 (`/lore move`, UI scale, step-aside flags)?
 - Keep the quest log overlay, fold it into the journal, or drop it?
 - Add the native tooltip lore line from baked tidbits?
-- Build the parchment journal for recall?

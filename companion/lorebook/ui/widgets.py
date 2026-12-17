@@ -1,10 +1,13 @@
-"""PyQt6 overlays: narrative parchment, quest log panel, bio editor and NPC prompt."""
+"""PyQt6 overlays: the narration panel, the recall journal, quest log panel, bio editor and NPC prompt."""
 from __future__ import annotations
+
+import html
+import time
 
 from PyQt6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
-from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
-                             QTextBrowser, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                             QListWidgetItem, QPlainTextEdit, QPushButton, QTextBrowser, QVBoxLayout, QWidget)
 
 from . import theme
 
@@ -362,6 +365,219 @@ class NarrativeOverlay(Parchment):
             if self.locked:
                 self.set_locked(False)
             self.dismissed.emit()
+
+
+MODE_LABELS = {"location": "Place", "npc": "Conversation", "inspect": "Inspect"}
+
+
+def ago(seconds: float) -> str:
+    """How long ago, in words: 'just now', '1 minute ago', '3 hours ago'."""
+    m = int(seconds // 60)
+    if m < 1:
+        return "just now"
+    if m < 60:
+        return f"{m} minute{'s' if m != 1 else ''} ago"
+    h = m // 60
+    return f"{h} hour{'s' if h != 1 else ''} ago"
+
+
+def page_name(url: str) -> str:
+    return url.rsplit("/", 1)[-1].replace("_", " ").replace("%27", "'")
+
+
+class Journal(Parchment):
+    """Recall as a book: the last narrations listed on the left page, the chosen one on the right
+    with the facts it drew on and links to its wiki pages, Older / Newer below. Clickable while
+    open; Esc, the close button or the recall key close it (see docs/ui-design.md)."""
+
+    closed = pyqtSignal()
+
+    def __init__(self, font_size: int = 15):
+        super().__init__(click_through=False)
+        self.entries: list[dict] = []
+        self.index = 0
+        self.setFixedSize(780, 560)
+        fs = font_size
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(16, 12, 16, 12)
+        outer.setSpacing(10)
+        head = QHBoxLayout()
+        name = QLabel("Lorebook")
+        tf = QFont(theme.TITLE_FONT, fs + 3)
+        tf.setBold(True)
+        name.setFont(tf)
+        name.setStyleSheet(f"color: {theme.GOLD};")
+        self.close_btn = QPushButton("✕")
+        self.close_btn.setFixedSize(30, 30)
+        self.close_btn.setToolTip("Close (Esc)")
+        self.close_btn.setStyleSheet(theme.JOURNAL_CLOSE_CSS)
+        self.close_btn.clicked.connect(self.close_journal)
+        head.addWidget(name)
+        head.addStretch(1)
+        head.addWidget(self.close_btn)
+        outer.addLayout(head)
+
+        page = QWidget()
+        page.setObjectName("page")
+        page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        page.setStyleSheet(f"#page {{ background: {theme.PAGE}; border: 1px solid {theme.PAGE_EDGE}; }}")
+        spread = QHBoxLayout(page)
+        spread.setContentsMargins(0, 0, 0, 0)
+        spread.setSpacing(0)
+        left = QVBoxLayout()
+        left.setContentsMargins(18, 16, 10, 16)
+        recent = QLabel("Recent")
+        recent.setStyleSheet(f"color: {theme.INK_SOFT}; font-family: '{theme.TITLE_FONT}'; font-size: {fs - 1}px;")
+        self.list = QListWidget()
+        self.list.setStyleSheet(theme.journal_list_css(fs))
+        self.list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setWordWrap(True)
+        self.list.currentRowChanged.connect(self._row_changed)
+        left.addWidget(recent)
+        left.addWidget(self.list, 1)
+        rule = QWidget()
+        rule.setFixedWidth(1)
+        rule.setStyleSheet(f"background: {theme.PAGE_EDGE};")
+        right = QVBoxLayout()
+        right.setContentsMargins(20, 16, 20, 16)
+        right.setSpacing(2)
+        self.title = QLabel("")
+        rf = QFont(theme.TITLE_FONT, fs + 5)
+        rf.setBold(True)
+        self.title.setFont(rf)
+        self.title.setStyleSheet(f"color: {theme.INK};")
+        self.subtitle = QLabel("")
+        self.subtitle.setStyleSheet(f"color: {theme.INK_SOFT}; font-family: '{theme.BODY_FONT}'; font-size: {fs - 1}px;")
+        self.body = QTextBrowser()
+        self.body.setStyleSheet(theme.body_css(fs + 1))
+        self.body.setOpenExternalLinks(True)
+        right.addWidget(self.title)
+        right.addWidget(self.subtitle)
+        right.addSpacing(8)
+        right.addWidget(self.body, 1)
+        spread.addLayout(left, 2)
+        spread.addWidget(rule)
+        spread.addLayout(right, 3)
+        outer.addWidget(page, 1)
+
+        foot = QHBoxLayout()
+        self.older_btn = QPushButton("‹ Older")
+        self.newer_btn = QPushButton("Newer ›")
+        for b in (self.older_btn, self.newer_btn):
+            b.setMinimumSize(110, 32)
+            b.setStyleSheet(theme.journal_button_css(fs))
+        self.older_btn.clicked.connect(self.older)
+        self.newer_btn.clicked.connect(self.newer)
+        self.count = QLabel("")
+        self.count.setStyleSheet(f"color: {theme.CREAM}; font-family: '{theme.BODY_FONT}'; font-size: {fs - 1}px;")
+        foot.addWidget(self.older_btn)
+        foot.addStretch(1)
+        foot.addWidget(self.count)
+        foot.addStretch(1)
+        foot.addWidget(self.newer_btn)
+        outer.addLayout(foot)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        """A dark leather cover with a black edge and a bronze line inside it."""
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        path = QPainterPath()
+        path.addRoundedRect(r, 4, 4)
+        p.fillPath(path, QColor(*theme.COVER))
+        p.setPen(QPen(QColor(*theme.DARK_EDGE), 1))
+        p.drawPath(path)
+        p.setPen(QPen(QColor(*theme.COVER_LINE), 2))
+        p.drawRoundedRect(r.adjusted(2, 2, -2, -2), 3, 3)
+
+    # ---- content -----------------------------------------------------------------------------
+    def open_journal(self, entries: list[dict], now: float | None = None) -> None:
+        """Show `entries` (newest first: title, text, sources, mode, facts, at) with the newest chosen."""
+        now = time.time() if now is None else now
+        self.entries = list(entries)
+        self.list.blockSignals(True)
+        self.list.clear()
+        for e in self.entries:
+            when = ago(now - e["at"]) if e.get("at") else ""
+            kind = MODE_LABELS.get(e.get("mode", ""), "Note")
+            item = QListWidgetItem(f"{e['title']}\n{kind}" + (f" · {when}" if when else ""))
+            self.list.addItem(item)
+        self.list.blockSignals(False)
+        self.select(0)
+        if not self.isVisible():
+            screen = QApplication.primaryScreen()
+            if screen:
+                geo = screen.availableGeometry()
+                self.move(geo.left() + (geo.width() - self.width()) // 2,
+                          geo.top() + (geo.height() - self.height()) // 2)
+            self.show()
+        self.raise_()
+
+    def select(self, i: int) -> None:
+        if not self.entries:
+            self.index = 0
+            self.title.setText("Lorebook")
+            self.subtitle.setText("")
+            self.body.setHtml("<p>Nothing narrated yet.</p>")
+            self.count.setText("")
+            self.older_btn.setEnabled(False)
+            self.newer_btn.setEnabled(False)
+            return
+        self.index = max(0, min(i, len(self.entries) - 1))
+        e = self.entries[self.index]
+        head, tail = split_title(e["title"], e.get("mode", ""))
+        self.title.setText(head)
+        self.subtitle.setText(tail)
+        self.body.setHtml(self._page_html(e))
+        if self.list.currentRow() != self.index:
+            self.list.blockSignals(True)
+            self.list.setCurrentRow(self.index)
+            self.list.blockSignals(False)
+        self.count.setText(f"{self.index + 1} of {len(self.entries)}")
+        self.older_btn.setEnabled(self.index < len(self.entries) - 1)
+        self.newer_btn.setEnabled(self.index > 0)
+
+    @staticmethod
+    def _page_html(e: dict) -> str:
+        parts = ["<p>" + html.escape(e["text"]).replace("\n\n", "</p><p>").replace("\n", "<br>") + "</p>"]
+        facts = [f for f in e.get("facts") or [] if f.strip() and not f.startswith("The player ")][:6]
+        if facts:
+            parts.append(f"<p style='color:{theme.INK_SOFT}; margin-top:12px'><b>Drawn from</b></p><ul>"
+                         + "".join(f"<li>{html.escape(f)}</li>" for f in facts) + "</ul>")
+        sources = e.get("sources") or []
+        if sources:
+            links = ", ".join(f"<a href='{html.escape(u, quote=True)}' style='color:{theme.LINK}'>"
+                              f"{html.escape(page_name(u))}</a>" for u in sources)
+            parts.append(f"<p style='color:{theme.INK_SOFT}'>Sources: {links} · warcraft.wiki.gg, CC BY-SA</p>")
+        return "".join(parts)
+
+    def _row_changed(self, row: int) -> None:
+        if row >= 0:
+            self.select(row)
+
+    def older(self) -> None:
+        self.select(self.index + 1)
+
+    def newer(self) -> None:
+        self.select(self.index - 1)
+
+    def close_journal(self) -> None:
+        if self.isVisible():
+            self.hide()
+            self.closed.emit()
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        key = event.key()
+        if key == Qt.Key.Key_Escape:
+            self.close_journal()
+        elif key in (Qt.Key.Key_Left, Qt.Key.Key_PageDown):
+            self.older()
+        elif key in (Qt.Key.Key_Right, Qt.Key.Key_PageUp):
+            self.newer()
+        else:
+            super().keyPressEvent(event)
+
 
 
 class QuestLogPanel(Parchment):

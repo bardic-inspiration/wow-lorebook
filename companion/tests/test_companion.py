@@ -314,6 +314,23 @@ def test_pretty_key_and_mode_name():
     assert mode_name(Mode.LOCATION) == "location" and mode_name(Mode.IDLE) == ""
 
 
+def test_journal_ago_and_paging(qapp):
+    from lorebook.ui.widgets import Journal, ago
+
+    assert (ago(10), ago(61), ago(150), ago(7300)) == ("just now", "1 minute ago", "2 minutes ago", "2 hours ago")
+    j = Journal()
+    entries = [{"title": f"Place {i}", "text": f"Text {i}.", "sources": [], "mode": "location", "facts": [],
+                "at": 1000.0 - 60 * i} for i in range(3)]
+    j.open_journal(entries, now=1000.0)
+    assert j.list.item(2).text() == "Place 2\nPlace · 2 minutes ago"
+    j.newer()  # already the newest: stays
+    assert j.index == 0
+    j.older(); j.older(); j.older()  # stops at the oldest
+    assert j.index == 2 and j.body.toPlainText().startswith("Text 2.")
+    j.grab()  # paints the cover without error
+    j.close_journal()
+
+
 def test_quest_panel(qapp):
     from lorebook.ui.widgets import QuestLogPanel
 
@@ -466,24 +483,35 @@ def test_controller_shows_facts_while_model_is_slow(qapp, db_path, tmp_path):
         assert ctl.overlay.body.toPlainText() == "Late words."
 
 
-def test_controller_recall_steps_back(qapp, db_path, tmp_path):
+def test_controller_recall_opens_journal(qapp, db_path, tmp_path):
     with MockLLM("Well met.") as m:
         ctl = _controller(db_path, tmp_path, m.url)
         ctl.recall()
-        assert "Nothing narrated yet" in ctl.overlay.body.toPlainText()
+        assert ctl.journal.isVisible() and "Nothing narrated yet" in ctl.journal.body.toPlainText()
+        ctl.recall()  # the recall key closes it again
+        assert not ctl.journal.isVisible()
         got = []
         ctl.narration_finished.connect(got.append)
         ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
         assert wait_for(qapp, lambda: got)
         ctl.npc_say(replace(LAKESHIRE, mode=Mode.NPC, npc_id=382), "Hi")
         assert wait_for(qapp, lambda: len(got) == 2)
-        ctl.overlay.hide()
-        ctl.recall()  # hidden: newest first
-        assert ctl.overlay.title.text() == "Marshal Marris" and "1 of 2" in ctl.overlay.footer.text()
-        ctl.recall()  # still up: one older
-        assert (ctl.overlay.title.text(), ctl.overlay.subtitle.text()) == ("Lakeshire", "Redridge Mountains") and "2 of 2" in ctl.overlay.footer.text()
-        ctl.recall()  # wraps to the newest
-        assert "1 of 2" in ctl.overlay.footer.text()
+        ctl.recall()  # newest first
+        j = ctl.journal
+        assert j.title.text() == "Marshal Marris" and j.count.text() == "1 of 2" and j.list.count() == 2
+        assert "Conversation" in j.list.item(0).text()
+        j.older()
+        assert (j.title.text(), j.subtitle.text()) == ("Lakeshire", "Redridge Mountains")
+        assert j.count.text() == "2 of 2" and not j.older_btn.isEnabled() and j.newer_btn.isEnabled()
+        page = j.body.toPlainText()
+        assert "Drawn from" in page and "Fact L1." in page and "Sources: Lakeshire, Redridge" in page
+        assert "example.test/Lakeshire" in j.body.toHtml()  # the page names link to the wiki
+        j.newer()
+        assert "The player is on" not in j.body.toPlainText()  # the prompt's notes on quests stay out
+        j.list.setCurrentRow(0)  # clicking an entry shows it
+        assert j.title.text() == "Marshal Marris"
+        j.close_journal()
+        assert not j.isVisible()
 
 
 def test_controller_hidden_target_message(qapp, db_path, tmp_path):
