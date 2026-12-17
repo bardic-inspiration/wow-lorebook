@@ -248,7 +248,7 @@ dismiss, `Ctrl+Alt+Q` quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 ## Rebuild the database
 
 The released `lorebook.sqlite` covers every Forever quest, NPC, item and object, plus wiki lore
-and fact cards for the 49 zones and dungeons in `data/seed/coverage.json` (see
+and fact cards for the 68 zones and dungeons in `data/seed/coverage.json` (see
 [`docs/coverage.md`](docs/coverage.md)). Fact cards live in
 `data/seed/fact_cards.json`; the build loads them and reports any it can't match. To rebuild it, or to add lore for more zones:
 

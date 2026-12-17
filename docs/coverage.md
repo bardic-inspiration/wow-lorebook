@@ -73,14 +73,33 @@ those Questie places in the zone; NPC pages are capped at 40 a zone.
 | Uldaman | yes | yes | 0 (0 / 0) | 39 (27 / 27) |
 | Maraudon | yes | yes | 0 (0 / 0) | 42 (31 / 31) |
 | Sunken Temple | yes | yes | 0 (0 / 0) | 86 (37 / 33) |
+| Searing Gorge | yes | yes | 11 (11 / 11) | 83 (27 / 27) |
+| Burning Steppes | yes | yes | 13 (13 / 13) | 99 (36 / 35) |
+| Blasted Lands | yes | yes | 9 (9 / 9) | 90 (31 / 31) |
+| Deadwind Pass | yes | yes | 10 (9 / 9) | 26 (0 / 0) |
+| Western Plaguelands | yes | yes | 17 (17 / 17) | 136 (37 / 37) |
+| Eastern Plaguelands | yes | yes | 37 (31 / 31) | 236 (37 / 36) |
+| Un'Goro Crater | yes | yes | 11 (9 / 9) | 91 (33 / 33) |
+| Felwood | yes | yes | 18 (18 / 18) | 118 (37 / 37) |
+| Azshara | yes | yes | 29 (25 / 25) | 172 (32 / 31) |
+| Winterspring | yes | yes | 17 (17 / 17) | 164 (30 / 30) |
+| Moonglade | yes | yes | 4 (4 / 4) | 67 (12 / 12) |
+| Silithus | yes | yes | 21 (21 / 21) | 153 (38 / 38) |
+| Blackrock Spire | yes | yes | 1 (0 / 0) | 91 (40 / 40) |
+| Dire Maul | yes | yes | 1 (0 / 0) | 86 (40 / 40) |
+| Scholomance | yes | yes | 0 (0 / 0) | 48 (38 / 38) |
+| Stratholme | yes | yes | 2 (2 / 2) | 75 (39 / 39) |
+| Blackwing Lair | yes | yes | 0 (0 / 0) | 40 (24 / 23) |
+| Ahn'Qiraj | yes | yes | 6 (0 / 0) | 56 (38 / 36) |
+| Naxxramas | yes | yes | 0 (0 / 0) | 115 (39 / 39) |
 
 | Classic-era world | Total | With wiki or seed lore | With an authored card |
 |---|---|---|---|
-| Zones and instances | 75 | 49 | 49 |
-| Subzones | 1045 | 685 | 683 |
-| NPCs | 12294 | 1578 | 1566 |
+| Zones and instances | 75 | 68 | 68 |
+| Subzones | 1045 | 871 | 869 |
+| NPCs | 12294 | 2186 | 2168 |
 
-The database holds 2,312 wiki lore entries and 2,298 fact card rows, and all 71 fixtures resolve.
+The database holds 3,125 wiki lore entries and 3,105 fact card rows, and all 90 fixtures resolve.
 Rerun the script after a build for current counts.
 
 ## Plan for the whole world
@@ -109,9 +128,10 @@ Proposed waves, each one an edit to the coverage list plus fixtures and cards:
    Badlands, Swamp of Sorrows, The Hinterlands, Feralas, Tanaris, with Razorfen Downs, Uldaman,
    Maraudon and the Sunken Temple. Zul'Farrak waits on Questie's zone data (Known gaps); its
    outdoor subzone in Tanaris has a card.
-5. **Levels 50 to 60:** Searing Gorge, Burning Steppes, Blasted Lands, Un'Goro Crater, Felwood,
+5. **Levels 50 to 60** (done): Searing Gorge, Burning Steppes, Blasted Lands, Un'Goro Crater, Felwood,
    Azshara, Western and Eastern Plaguelands, Winterspring, Silithus, Moonglade, Deadwind Pass, with
-   Blackrock Spire, Dire Maul, Scholomance, Stratholme and the raids.
+   Blackrock Spire, Dire Maul, Scholomance, Stratholme, Blackwing Lair, Ahn'Qiraj and Naxxramas.
+   Onyxia's Lair and the Ruins of Ahn'Qiraj wait on Questie's zone data (Known gaps).
 6. **Forever additions and battlegrounds:** Forever-only zones in Questie's data (for example
    Riverglades and Mount Hyjal) once their wiki pages are checked, and the battlegrounds.
 
@@ -121,7 +141,8 @@ Proposed waves, each one an edit to the coverage list plus fixtures and cards:
   zone data, so they can't resolve yet. Zul'Gurub is an outdoor area of Stranglethorn Vale there.
 - Questie lists no rooms for Scarlet Monastery's wings, Blackrock Depths, Wailing Caverns, Ragefire
   Chasm, Molten Core, Shadowfang Keep, The Stockade, Gnomeregan, Razorfen Kraul, Razorfen Downs,
-  Uldaman, Maraudon or the Sunken Temple; those resolve to
+  Uldaman, Maraudon, the Sunken Temple, Scholomance, Blackwing Lair or Naxxramas, and only one or
+  two for Blackrock Spire and Dire Maul; those resolve to
   the instance alone until their subzone text is known.
 - Many wiki pages for these dungeons now describe their Cataclysm rework (Shadowfang Keep, Razorfen
   Kraul, Razorfen Downs) or Season of Discovery additions (Gnomeregan, the Sunken Temple), and many

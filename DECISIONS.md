@@ -17,6 +17,27 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-34 — Coverage wave 5: levels 50 to 60 and the raids
+
+`2026-12-17` · #13 · Accepted
+
+**Decision:** The coverage list gains wave 5 of the plan in
+[`docs/coverage.md`](docs/coverage.md): the twelve level 50 to 60 zones with
+Blackrock Spire, Dire Maul, Scholomance, Stratholme, Blackwing Lair, Ahn'Qiraj
+and Naxxramas (19 places, one fixture each), under the same Classic-era-only
+rule as D-31. A page that two zones share across a border (Blackrock Mountain,
+the Altar of Storms, Darrowmere Lake, the Thondroril River) gets one card
+worded for both sides, because a card applies to every entity from its source
+page. Derivative tidbits that read as guesses about motives or causes, or that
+repeat a distinctive number from game text, are cut.
+
+**Why:** Reif's ask (2026-12-16) to keep pushing toward full world coverage,
+taken in plan order, and his go-ahead (2026-12-17) to finish this round after
+the usage stop.
+
+**Considered:** Two zone-specific cards for each border page; the build keeps
+only the last one for every entity of that page, so one side would read wrong.
+
 ## D-33 — Coverage wave 4: levels 30 to 50, Zul'Farrak deferred
 
 `2026-12-17` · #12 · Accepted
