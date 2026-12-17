@@ -250,7 +250,8 @@ def test_overlay_stream_lock_dismiss(qapp):
     assert o.windowFlags() & Qt.WindowType.WindowTransparentForInput
     for t in ("A ", "quiet ", "town."):
         o.append(t)
-    assert o.body.toPlainText() == "A quiet town."
+    assert o.text == "A quiet town."
+    assert wait_for(qapp, lambda: o.body.toPlainText() == "A quiet town.", 1)  # drawn on the next tick
     o.set_locked(True)
     assert not o.click_through and not (o.windowFlags() & Qt.WindowType.WindowTransparentForInput)
     o.finish(["https://warcraft.wiki.gg/wiki/Lakeshire"])
@@ -270,6 +271,47 @@ def test_overlay_linger_zero_stays_up(qapp):
     assert not wait_for(qapp, lambda: not o.isVisible(), 0.5)
     o.dismiss()
     assert wait_for(qapp, lambda: not o.isVisible(), 3)
+
+
+def test_overlay_dark_panel(qapp):
+    from lorebook.ui import theme
+    from lorebook.ui.widgets import NarrativeOverlay
+
+    title, body = theme.load_fonts()
+    assert title == "Cinzel" and body == "Alegreya"  # bundled OFL fonts register
+    o = NarrativeOverlay(linger_seconds=0)
+    assert o.style_name == "dark" and o.icon.isVisibleTo(o)
+    o.show_message("Lakeshire, Redridge Mountains", "A quiet town.", mode="location")
+    assert (o.title.text(), o.subtitle.text(), o.icon.mode) == ("Lakeshire", "Redridge Mountains", "location")
+    assert theme.GOLD in o.title.styleSheet()
+    o.show_message("Marshal Marris", "Hm.", mode="npc")
+    assert (o.title.text(), o.subtitle.text(), o.icon.mode) == ("Marshal Marris", "", "npc")
+    o.recall_hint = "Ctrl+Alt+R to recall"
+    o.begin("Lakeshire")
+    assert o.hint.text() == "Ctrl+Alt+R to recall"
+    o.grab()  # paints the dark panel and the icon without error
+    o.dismiss()
+    p = NarrativeOverlay(style="parchment")
+    assert p.style_name == "parchment" and not p.icon.isVisibleTo(p)
+
+
+def test_overlay_bottom_centre(qapp):
+    from PyQt6.QtWidgets import QApplication
+    from lorebook.ui.widgets import NarrativeOverlay
+
+    o = NarrativeOverlay(linger_seconds=0)
+    o.show_message("Lakeshire", "A quiet town.")
+    geo = QApplication.primaryScreen().availableGeometry()
+    assert abs((o.x() + o.width() // 2) - (geo.left() + geo.width() // 2)) <= 1
+    assert o.y() + o.height() <= geo.bottom() - int(geo.height() * 0.13) + 1  # clears the action bars
+    o.dismiss()
+
+
+def test_pretty_key_and_mode_name():
+    from lorebook.app import mode_name, pretty_key
+
+    assert pretty_key("<ctrl>+<alt>+r") == "Ctrl+Alt+R"
+    assert mode_name(Mode.LOCATION) == "location" and mode_name(Mode.IDLE) == ""
 
 
 def test_quest_panel(qapp):
@@ -439,7 +481,7 @@ def test_controller_recall_steps_back(qapp, db_path, tmp_path):
         ctl.recall()  # hidden: newest first
         assert ctl.overlay.title.text() == "Marshal Marris" and "1 of 2" in ctl.overlay.footer.text()
         ctl.recall()  # still up: one older
-        assert ctl.overlay.title.text() == "Lakeshire, Redridge Mountains" and "2 of 2" in ctl.overlay.footer.text()
+        assert (ctl.overlay.title.text(), ctl.overlay.subtitle.text()) == ("Lakeshire", "Redridge Mountains") and "2 of 2" in ctl.overlay.footer.text()
         ctl.recall()  # wraps to the newest
         assert "1 of 2" in ctl.overlay.footer.text()
 

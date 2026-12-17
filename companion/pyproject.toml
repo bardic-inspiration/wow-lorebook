@@ -12,3 +12,6 @@ hotkeys = ["pynput>=1.7"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.setuptools.package-data]
+lorebook = ["ui/fonts/*"]

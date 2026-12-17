@@ -13,7 +13,7 @@ A lore narrator for **World of Warcraft: Forever**, for one player on their
 own PC. A small addon broadcasts the player's game state as a strip of
 coloured pixels in a screen corner. A Python companion reads the strip, looks
 up lore, quests and NPCs in a local SQLite database, asks a local llama.cpp
-model, and streams the answer into a parchment overlay drawn over the game.
+model, and streams the answer into a dark, tooltip-style panel drawn over the game.
 Everything runs locally; nothing goes to an online model.
 
 **Non-goals:**
@@ -120,7 +120,13 @@ checksum is rejected, never half-read. Full layout:
   tokens (see D-7). Defaults: one server on port 8080 for both,
   running Gemma 4 E4B with `--reasoning off`; LFM3-Omni-2B is the light option
   (see D-25).
-- **Overlays** (PyQt6): the narration panel fades in, streams, and stays
+- **Overlays** (PyQt6): the narration panel is a dark, see-through panel at
+  bottom centre above the action bars (`overlay_anchor`, `overlay_margin`):
+  a round icon for the mode, a gold title with the zone beside it in grey,
+  cream body text, and a credit line with the wiki pages and the recall key.
+  Fonts are the bundled Cinzel and Alegreya (SIL OFL), or `font_title` and
+  `font_body`; `overlay_style = "parchment"` gives the old parchment look
+  (see D-32). Streamed text is redrawn at most every 50 ms. It fades in, streams, and stays
   `narrative_seconds` (default 30; 0 keeps it until dismissed) after it
   finishes; clicks pass through unless locked. The recall hotkey or tray item
   shows the last narration again; each further press while it is up steps one
@@ -230,8 +236,9 @@ checksum is rejected, never half-read. Full layout:
 - Fact cards skip Season of Discovery pages, but Forever includes some of that
   content (the wiki says the "Rift Away" chain is open to all classes there).
   Which Season of Discovery NPCs and places should get cards?
-- How should the overlay look and behave so it feels part of the game? Proposal, mockups and
-  the choices to make: [`docs/ui-design.md`](docs/ui-design.md).
+- The rest of the overlay design (recall journal, protocol v2 for `/lore move`
+  and stepping aside, tooltip lore line, quest log): the choices left are in
+  [`docs/ui-design.md`](docs/ui-design.md) "Open questions".
 - How should game-text tidbits be rewritten in our own words for the public
   build (D-27 leaves this for later)?
 - Earlier commits on `main` still hold game text: the hand-written game-text

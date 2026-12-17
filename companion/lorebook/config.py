@@ -41,9 +41,13 @@ class Config:
     tidbits_seen_path: str = str(HOME / "tidbits_seen.json")  # "" keeps the seen list in memory only
     # Overlay
     narrative_seconds: float = 30.0  # stays this long after the text ends, unless locked (0 = until dismissed)
-    overlay_width: int = 560
-    overlay_anchor: str = "bottomright"  # topleft | topright | bottomleft | bottomright
-    font_size: int = 15
+    overlay_style: str = "dark"  # dark (tooltip-style panel) | parchment
+    overlay_width: int = 520
+    overlay_anchor: str = "bottomcenter"  # bottomcenter | topcenter | topleft | topright | bottomleft | bottomright
+    overlay_margin: int = -1  # px from the screen edge; -1 = clear the action bars (centre) or 24 (corners)
+    font_size: int = 16
+    font_title: str = ""  # a .ttf/.otf path or an installed family; "" = bundled Cinzel
+    font_body: str = ""  # a .ttf/.otf path or an installed family; "" = bundled Alegreya
     # Global hotkeys (need the optional `pynput` package; see README)
     hotkey_lock: str = "<ctrl>+<alt>+l"
     hotkey_dismiss: str = "<ctrl>+<alt>+d"
