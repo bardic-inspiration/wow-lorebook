@@ -186,6 +186,20 @@
     {"name": "Ahn'Qiraj", "instance_id": 531, "ui_map_id": 320, "in_instance": true, "subzone": "", "npc_id": 15727,
      "expect": {"zone": "Ahn'Qiraj", "subzone": "", "npc": "C'Thun"}},
     {"name": "Naxxramas", "instance_id": 533, "ui_map_id": 166, "in_instance": true, "subzone": "", "npc_id": 15990,
-     "expect": {"zone": "Naxxramas", "subzone": "", "npc": "Kel'Thuzad"}}
+     "expect": {"zone": "Naxxramas", "subzone": "", "npc": "Kel'Thuzad"}},
+    {"name": "Warsong Gulch", "instance_id": 489, "ui_map_id": 1460, "in_instance": true, "subzone": "Silverwing Hold",
+     "expect": {"zone": "Warsong Gulch", "subzone": "Silverwing Hold"}},
+    {"name": "Arathi Basin", "instance_id": 529, "ui_map_id": 1461, "in_instance": true, "subzone": "Trollbane Hall",
+     "expect": {"zone": "Arathi Basin", "subzone": "Trollbane Hall"}},
+    {"name": "Alterac Valley", "instance_id": 30, "ui_map_id": 1459, "in_instance": true, "subzone": "Dun Baldar", "npc_id": 13176,
+     "expect": {"zone": "Alterac Valley", "subzone": "Dun Baldar", "npc": "Smith Regzar"}},
+    {"name": "Riverglades", "ui_map_id": 2548, "subzone": "", "npc_id": 256410,
+     "expect": {"zone": "Riverglades", "subzone": "", "npc": "Reginald Holmsby"}},
+    {"name": "Valley of Bones", "ui_map_id": 2652, "subzone": "Valley of Bones", "npc_id": 253471,
+     "expect": {"zone": "Shen'dralas", "subzone": "Valley of Bones", "npc": "Mordent Evenshade"}},
+    {"name": "Mount Hyjal", "ui_map_id": 2482, "subzone": "", "npc_id": 260823,
+     "expect": {"zone": "Mount Hyjal", "subzone": "", "npc": "Overseer Myoleth"}},
+    {"name": "Zephras Isle", "ui_map_id": 2521, "subzone": "", "npc_id": 259385,
+     "expect": {"zone": "Zephras Isle", "subzone": "", "npc": "Tel'daeor the Stormspeaker"}}
   ]
 }

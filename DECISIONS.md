@@ -17,6 +17,31 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-35 — Coverage wave 6: battlegrounds and Forever-only zones
+
+`2026-12-17` · #14 · Accepted
+
+**Decision:** The coverage list gains wave 6: Warsong Gulch, Arathi Basin and
+Alterac Valley, and the Forever-only zones Riverglades, Shen'dralas, Mount
+Hyjal and Zephras Isle (7 places, one fixture each). In zones that exist only
+in Forever, the Forever content a page describes counts as in-world, including
+NPC IDs above 200000; Season of Discovery content and anything from The
+Burning Crusade onward stay out. Mount Hyjal's zone card takes its Classic-era
+history from the general article and its Forever state from the wiki's
+"Mount Hyjal (Forever)" page, cited second. Battleground cards describe the
+place and the conflict, not the game rules. Alterac Valley's battleground
+gets its own card from the page already carded as an Alterac Mountains
+subzone (as in D-33). Species pages stay skipped.
+
+**Why:** Reif's go-ahead (2026-12-17) to finish the coverage with the
+battlegrounds and Forever-only zones. The player's client is Forever, so its
+own zones are part of the world the narrator describes.
+
+**Considered:** Treating Forever-only content like Season of Discovery and
+skipping it; that would leave these zones with nothing to say. A per-zone page
+override in the coverage list for Mount Hyjal; left out because one second
+source on the card does the job.
+
 ## D-34 — Coverage wave 5: levels 50 to 60 and the raids
 
 `2026-12-17` · #13 · Accepted
