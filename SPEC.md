@@ -129,8 +129,11 @@ checksum is rejected, never half-read. Full layout:
   (see D-32). Streamed text is redrawn at most every 50 ms. It fades in, streams, and stays
   `narrative_seconds` (default 30; 0 keeps it until dismissed) after it
   finishes; clicks pass through unless locked. The recall hotkey or tray item
-  shows the last narration again; each further press while it is up steps one
-  older through the last `history_size` narrations, wrapping to the newest.
+  opens the journal, a parchment book in the screen centre: the last
+  `history_size` narrations listed with their kind and how long ago, the
+  chosen one with the facts it drew on (not the notes on the player's quests)
+  and links to its wiki pages, and Older / Newer buttons. It takes clicks;
+  Esc, its close button or the recall key close it (see D-35).
   Also a quest log, a bio editor and an NPC prompt box. Optional system-wide
   hotkeys via `pynput`.
 - **Demo** (`--demo`) narrates a fixed Lakeshire state without the game and
@@ -155,7 +158,7 @@ checksum is rejected, never half-read. Full layout:
   `data/seed/fact_cards.json` and loaded into the `fact_cards` table at
   build time (see D-15). Each fact comes from the card's source pages; cards
   keep to Classic-era lore and leave out game mechanics; in zones that exist
-  only in Forever, Forever's own content counts as in-world (see D-35). A card applies to
+  only in Forever, Forever's own content counts as in-world (see D-36). A card applies to
   every entity whose lore came from its main source page (or to the NPC IDs it
   lists). The file can also name source pages that don't match their entity;
   the build drops their lore. Entities without a card get one at query time:
@@ -237,7 +240,7 @@ checksum is rejected, never half-read. Full layout:
 - Fact cards skip Season of Discovery pages, but Forever includes some of that
   content (the wiki says the "Rift Away" chain is open to all classes there).
   Which Season of Discovery NPCs and places should get cards?
-- The rest of the overlay design (recall journal, protocol v2 for `/lore move`
+- The rest of the overlay design (protocol v2 for `/lore move`
   and stepping aside, tooltip lore line, quest log): the choices left are in
   [`docs/ui-design.md`](docs/ui-design.md) "Open questions".
 - How should game-text tidbits be rewritten in our own words for the public

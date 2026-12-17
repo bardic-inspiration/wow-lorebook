@@ -141,7 +141,7 @@ Proposed waves, each one an edit to the coverage list plus fixtures and cards:
    Onyxia's Lair and the Ruins of Ahn'Qiraj wait on Questie's zone data (Known gaps).
 6. **Forever additions and battlegrounds** (done): Riverglades, Shen'dralas, Mount Hyjal and Zephras
    Isle, with Warsong Gulch, Arathi Basin and Alterac Valley. Forever-only content counts as in-world for
-   these zones (D-35). The one Classic-era place left without a card is the placeholder area
+   these zones (D-36). The one Classic-era place left without a card is the placeholder area
    "Eastern Kingdoms", which holds NPCs Questie doesn't place in a zone.
 7. **Forever dungeons** (next, not started): Krol'dok Stronghold, Blackmaw Hold, The Drowned City,
    Alcaz Prison, The Shaper's Terrace, The Hall of Thanes, the City of Dalaran and the Wetlands

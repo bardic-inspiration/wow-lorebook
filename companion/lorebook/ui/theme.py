@@ -24,6 +24,16 @@ ICON_RING = (138, 107, 46, 255)
 ICON_FILL = (27, 22, 15, 255)
 ICON_GLYPH = (232, 199, 106, 255)
 
+# Journal (recall): a dark leather cover around a parchment spread, maroon buttons with gold text.
+COVER = (59, 36, 20, 250)
+COVER_LINE = (122, 90, 42, 255)
+PAGE = "#e9d7ae"
+PAGE_EDGE = "#b8996a"
+LINK = "#7a3b0c"
+SELECT = "rgba(122, 59, 12, 36)"
+JOURNAL_CLOSE_CSS = ("QPushButton { background: #1b120a; border: 1px solid #8a6b2e; border-radius: 3px; "
+                     "color: #e8c76a; font-size: 14px; } QPushButton:hover { border-color: #e8c76a; }")
+
 # Fonts: open stand-ins for the game's own (Cinzel for its carved title capitals, Alegreya for its
 # flared body serif), bundled under the SIL Open Font License. Georgia is the fallback.
 FONT_DIR = Path(__file__).parent / "fonts"
@@ -62,3 +72,17 @@ def load_fonts(title: str = "", body: str = "") -> tuple[str, str]:
 def body_css(size: int, color: str = INK) -> str:
     return (f"QTextBrowser {{ background: transparent; border: none; color: {color}; "
             f"font-family: '{BODY_FONT}', '{FALLBACK_FONT}', serif; font-size: {size}px; }}")
+
+
+def journal_list_css(size: int) -> str:
+    return (f"QListWidget {{ background: transparent; border: none; color: {INK}; outline: none; "
+            f"font-family: '{BODY_FONT}', '{FALLBACK_FONT}', serif; font-size: {size}px; }} "
+            f"QListWidget::item {{ padding: 6px 8px; border-radius: 2px; }} "
+            f"QListWidget::item:selected {{ background: {SELECT}; color: {INK}; }}")
+
+
+def journal_button_css(size: int) -> str:
+    return (f"QPushButton {{ background: #5a1a0e; border: 1px solid #c9a24a; border-radius: 3px; color: {GOLD}; "
+            f"font-family: '{BODY_FONT}', '{FALLBACK_FONT}', serif; font-size: {size}px; padding: 4px 12px; }} "
+            f"QPushButton:hover {{ background: #6e2413; }} "
+            f"QPushButton:disabled {{ background: #3a1a12; border-color: #6b5636; color: #8f8574; }}")

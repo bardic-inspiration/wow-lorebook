@@ -17,7 +17,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
-## D-35 — Coverage wave 6: battlegrounds and Forever-only zones
+## D-36 — Coverage wave 6: battlegrounds and Forever-only zones
 
 `2026-12-17` · #14 · Accepted
 
@@ -41,6 +41,26 @@ own zones are part of the world the narrator describes.
 skipping it; that would leave these zones with nothing to say. A per-zone page
 override in the coverage list for Mount Hyjal; left out because one second
 source on the card does the job.
+## D-35 — Recall opens a parchment journal
+
+`2026-12-17` · direct to main · Accepted
+
+**Decision:** The recall key and tray item open the journal from
+[`docs/ui-design.md`](docs/ui-design.md) "Journal (recall)" instead of
+replaying old narrations one at a time in the narration panel. It is a
+parchment spread in a dark cover, centred on screen: the last `history_size`
+narrations on the left with their kind and age, the chosen one on the right
+with the facts it drew on and its wiki links, Older / Newer below. It takes
+clicks; Esc, the close button or the recall key close it. The facts list
+leaves out the prompt's notes on the player's quests. The narration panel
+keeps the page names in its credit line for now.
+
+**Why:** Reif said yes to building it. Paging old text over the world was
+hard to read and hid the sources; a book is how the game shows text you read.
+
+**Considered:** Keeping the step-back recall as an option (two ways to do one
+thing); moving the page names off the panel now (the journal is one key away,
+but the credit line costs nothing and keeps the attribution in view).
 
 ## D-34 — Coverage wave 5: levels 50 to 60 and the raids
 

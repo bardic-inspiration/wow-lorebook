@@ -170,7 +170,7 @@ class Controller(QObject):
     def __init__(self, cfg: cfgmod.Config, db: LoreDB, text_client: ChatClient | None = None,
                  vision_client: ChatClient | None = None, ask_npc_line: bool = True):
         super().__init__()
-        from .ui.widgets import NarrativeOverlay, QuestLogPanel
+        from .ui.widgets import Journal, NarrativeOverlay, QuestLogPanel
 
         self.cfg = cfg
         self.db = db
@@ -183,6 +183,7 @@ class Controller(QObject):
                                         cfg.overlay_style, cfg.overlay_margin)
         anchor = cfg.overlay_anchor.replace("bottom", "top")
         self.quest_panel = QuestLogPanel("topleft" if anchor == "topright" else "topright", cfg.font_size - 1)
+        self.journal = Journal(cfg.font_size - 1)
         self.worker: LLMWorker | None = None
         self._prompt: Prompt | None = None
         self._npc_prompt = None
@@ -193,7 +194,6 @@ class Controller(QObject):
         # Narrations by prompt (see Prompt.cache_key), newest last, and past narrations for recall.
         self.cache: OrderedDict[str, str] = OrderedDict()
         self.history: deque[dict] = deque(maxlen=max(1, cfg.history_size))
-        self._recall_index: int | None = None
         # Background narration of a newly entered subzone.
         self.prewarm_worker: LLMWorker | None = None
         self._prewarm_key = ""
@@ -311,7 +311,6 @@ class Controller(QObject):
         if prompt.mode != Mode.NPC:
             self._pending_npc = None
         self.cancel()
-        self._recall_index = None
         key = prompt.cache_key
         if key and key in self.cache:
             self.cache.move_to_end(key)
@@ -376,8 +375,7 @@ class Controller(QObject):
             self.npc_history.setdefault(npc_id, []).append((line, text.strip()))
             del self.npc_history[npc_id][:-6]
             self._pending_npc = None
-        self.history.appendleft({"title": prompt.title, "text": text, "sources": prompt.sources,
-                                 "mode": mode_name(prompt.mode)})
+        self._record(prompt, text)
         self.tidbits_seen.mark(prompt.tidbit_id)
         self.narration_finished.emit(text)
 
@@ -391,14 +389,18 @@ class Controller(QObject):
             # Model down or failing: the facts themselves, plainly.
             self.overlay.show_message(prompt.title, prompt.fallback, prompt.sources, note="The narrator is silent.",
                                       mode=mode_name(prompt.mode))
-            self.history.appendleft({"title": prompt.title, "text": prompt.fallback, "sources": prompt.sources,
-                                     "mode": mode_name(prompt.mode)})
+            self._record(prompt, prompt.fallback)
             self.tidbits_seen.mark(prompt.tidbit_id)
         else:
             self.overlay.append(("\n\n" if self.overlay.text else "") + f"[The narrator is silent: {err}]")
             self.overlay.finish(prompt.sources)
         self._pending_npc = None
         self.narration_finished.emit("")
+
+    def _record(self, prompt: Prompt, text: str) -> None:
+        """Keep a finished narration for the journal."""
+        self.history.appendleft({"title": prompt.title, "text": text, "sources": list(prompt.sources),
+                                 "mode": mode_name(prompt.mode), "facts": list(prompt.facts), "at": time.time()})
 
     def _remember(self, key: str, text: str) -> None:
         self.cache[key] = text
@@ -423,21 +425,11 @@ class Controller(QObject):
 
     # ---- user actions -----------------------------------------------------------------------
     def recall(self) -> None:
-        """Show the last narration again; each further press while it is up steps one older."""
-        if not self.history:
-            self.overlay.show_message("Lorebook", "Nothing narrated yet.")
-            return
-        if self.worker is not None:
-            return  # a narration is streaming; it becomes the newest entry when done
-        if self.overlay.showing:
-            idx = (self._recall_index if self._recall_index is not None else 0) + 1
-            idx = 0 if idx >= len(self.history) else idx
+        """Open the journal on the newest narration, or close it if it is open."""
+        if self.journal.isVisible():
+            self.journal.close_journal()
         else:
-            idx = 0
-        self._recall_index = idx
-        e = self.history[idx]
-        self.overlay.show_message(e["title"], e["text"], e["sources"], note=f"{idx + 1} of {len(self.history)}",
-                                  mode=e.get("mode", ""))
+            self.journal.open_journal(self.history)
 
     def toggle_lock(self) -> None:
         self.overlay.toggle_lock()
@@ -522,7 +514,7 @@ def setup_controls(app: QApplication, ctl: Controller, cfg: cfgmod.Config):
                     cfg.hotkey_recall: bridge.recall.emit, cfg.hotkey_quests: bridge.quests.emit,
                     cfg.hotkey_bio: bridge.bio.emit})
     if keys.start():
-        ctl.overlay.recall_hint = f"{pretty_key(cfg.hotkey_recall)} to recall"
+        ctl.overlay.recall_hint = f"{pretty_key(cfg.hotkey_recall)}: journal"
         print(f"[lorebook] hotkeys: recall {cfg.hotkey_recall}, lock {cfg.hotkey_lock}, dismiss {cfg.hotkey_dismiss}, "
               f"quests {cfg.hotkey_quests}, bio {cfg.hotkey_bio}")
     else:
@@ -533,7 +525,7 @@ def setup_controls(app: QApplication, ctl: Controller, cfg: cfgmod.Config):
     if QSystemTrayIcon.isSystemTrayAvailable():
         tray = QSystemTrayIcon(make_icon())
         menu = QMenu()
-        for label, fn in (("Show last narration", ctl.recall), ("Quest log", ctl.quest_panel.toggle),
+        for label, fn in (("Lorebook journal", ctl.recall), ("Quest log", ctl.quest_panel.toggle),
                           ("Edit bio…", ctl.edit_bio), ("Lock / unlock narration", ctl.toggle_lock),
                           ("Dismiss narration", ctl.dismiss)):
             act = QAction(label, menu)
@@ -592,7 +584,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.once:
             ctl.overlay.dismissed.connect(app.quit)
         else:
-            print(f"[lorebook] demo running: {cfg.hotkey_recall} or the tray shows it again; Ctrl+C or tray Quit to stop")
+            print(f"[lorebook] demo running: {cfg.hotkey_recall} or the tray opens the journal; Ctrl+C or tray Quit to stop")
         if mode == Mode.NPC:
             ctl.on_state(state, prewarm=False)
             ctl.npc_say(state, args.say)
