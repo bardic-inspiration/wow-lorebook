@@ -19,7 +19,7 @@ added by the PR that acted on it. Newest first. How and when to add one:
 
 ## D-33 — Coverage wave 4: levels 30 to 50, Zul'Farrak deferred
 
-`2026-12-17` · #PR · Accepted
+`2026-12-17` · #12 · Accepted
 
 **Decision:** The coverage list gains wave 4 of the plan in
 [`docs/coverage.md`](docs/coverage.md): the nine level 30 to 50 zones with
