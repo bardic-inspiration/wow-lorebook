@@ -92,14 +92,21 @@ those Questie places in the zone; NPC pages are capped at 40 a zone.
 | Blackwing Lair | yes | yes | 0 (0 / 0) | 40 (24 / 23) |
 | Ahn'Qiraj | yes | yes | 6 (0 / 0) | 56 (38 / 36) |
 | Naxxramas | yes | yes | 0 (0 / 0) | 115 (39 / 39) |
+| Warsong Gulch | yes | yes | 4 (2 / 2) | 0 (0 / 0) |
+| Arathi Basin | yes | yes | 7 (2 / 2) | 21 (0 / 0) |
+| Alterac Valley | yes | yes | 28 (28 / 28) | 189 (35 / 35) |
+| Riverglades | yes | yes | 0 (0 / 0) | 275 (12 / 12) |
+| Shen'dralas | yes | yes | 1 (1 / 1) | 54 (5 / 5) |
+| Mount Hyjal | yes | yes | 0 (0 / 0) | 173 (15 / 15) |
+| Zephras Isle | yes | yes | 0 (0 / 0) | 306 (27 / 27) |
 
 | Classic-era world | Total | With wiki or seed lore | With an authored card |
 |---|---|---|---|
-| Zones and instances | 75 | 68 | 68 |
-| Subzones | 1045 | 871 | 869 |
-| NPCs | 12294 | 2186 | 2168 |
+| Zones and instances | 75 | 74 | 74 |
+| Subzones | 1045 | 904 | 902 |
+| NPCs | 12294 | 2253 | 2235 |
 
-The database holds 3,125 wiki lore entries and 3,105 fact card rows, and all 90 fixtures resolve.
+The database holds 3,259 wiki lore entries and 3,239 fact card rows, and all 97 fixtures resolve.
 Rerun the script after a build for current counts.
 
 ## Plan for the whole world
@@ -132,11 +139,19 @@ Proposed waves, each one an edit to the coverage list plus fixtures and cards:
    Azshara, Western and Eastern Plaguelands, Winterspring, Silithus, Moonglade, Deadwind Pass, with
    Blackrock Spire, Dire Maul, Scholomance, Stratholme, Blackwing Lair, Ahn'Qiraj and Naxxramas.
    Onyxia's Lair and the Ruins of Ahn'Qiraj wait on Questie's zone data (Known gaps).
-6. **Forever additions and battlegrounds:** Forever-only zones in Questie's data (for example
-   Riverglades and Mount Hyjal) once their wiki pages are checked, and the battlegrounds.
+6. **Forever additions and battlegrounds** (done): Riverglades, Shen'dralas, Mount Hyjal and Zephras
+   Isle, with Warsong Gulch, Arathi Basin and Alterac Valley. Forever-only content counts as in-world for
+   these zones (D-36). The one Classic-era place left without a card is the placeholder area
+   "Eastern Kingdoms", which holds NPCs Questie doesn't place in a zone.
+7. **Forever dungeons** (next, not started): Krol'dok Stronghold, Blackmaw Hold, The Drowned City,
+   Alcaz Prison, The Shaper's Terrace, The Hall of Thanes, the City of Dalaran and the Wetlands
+   excavation site, once their wiki pages are checked.
 
 ## Known gaps
 
+- Questie lists no subzones for Riverglades, Mount Hyjal or Zephras Isle, and only the Valley of
+  Bones for Shen'dralas, so those zones resolve to the zone alone until their subzone names are added
+  from the wiki and checked in game.
 - Onyxia's Lair, Zul'Farrak's instance map and the Ruins of Ahn'Qiraj are missing from Questie's
   zone data, so they can't resolve yet. Zul'Gurub is an outdoor area of Stranglethorn Vale there.
 - Questie lists no rooms for Scarlet Monastery's wings, Blackrock Depths, Wailing Caverns, Ragefire

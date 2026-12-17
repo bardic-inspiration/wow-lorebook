@@ -1,5 +1,5 @@
 {
-  "_note": "Which zones get wiki lore, fact cards and resolution fixtures. Adding a zone is one entry here; scripts/build_db.py --scrape reads this file. 'set' groups zones (prototype = the first two, test = the representative test set, wave2 to wave5 = the waves in docs/coverage.md). 'extra_subzones' names in-game subzones that Questie's zone data lacks (city districts, dungeon rooms), taken from the zone's wiki page; they become synthetic subzones so the strip's subzone hash resolves. See SPEC.md 'Data' and docs/coverage.md.",
+  "_note": "Which zones get wiki lore, fact cards and resolution fixtures. Adding a zone is one entry here; scripts/build_db.py --scrape reads this file. 'set' groups zones (prototype = the first two, test = the representative test set, wave2 to wave6 = the waves in docs/coverage.md). 'extra_subzones' names in-game subzones that Questie's zone data lacks (city districts, dungeon rooms), taken from the zone's wiki page; they become synthetic subzones so the strip's subzone hash resolves. See SPEC.md 'Data' and docs/coverage.md.",
   "max_npcs": 40,
   "zones": [
     {"name": "Redridge Mountains", "set": "prototype", "why": "Alliance leveling zone; the original prototype"},
@@ -71,7 +71,15 @@
     {"name": "Stratholme", "set": "wave5", "why": "the burned city and Baron Rivendare"},
     {"name": "Blackwing Lair", "set": "wave5", "why": "Nefarian's raid lair"},
     {"name": "Ahn'Qiraj", "set": "wave5", "why": "the Temple of Ahn'Qiraj and C'Thun"},
-    {"name": "Naxxramas", "set": "wave5", "why": "Kel'Thuzad's floating necropolis"}
+    {"name": "Naxxramas", "set": "wave5", "why": "Kel'Thuzad's floating necropolis"},
+
+    {"name": "Warsong Gulch", "set": "wave6", "why": "battleground in southern Ashenvale"},
+    {"name": "Arathi Basin", "set": "wave6", "why": "battleground in the Arathi Highlands"},
+    {"name": "Alterac Valley", "set": "wave6", "why": "battleground of the Stormpike and Frostwolf"},
+    {"name": "Riverglades", "set": "wave6", "why": "Forever zone east of the Badlands"},
+    {"name": "Shen'dralas", "set": "wave6", "why": "Forever zone south-east of Desolace"},
+    {"name": "Mount Hyjal", "set": "wave6", "why": "Forever zone on the sacred mountain"},
+    {"name": "Zephras Isle", "set": "wave6", "why": "Forever island zone"}
   ],
   "extra_subzones": {
     "Stormwind City": ["Trade District", "Cathedral Square", "Old Town", "Dwarven District", "Mage Quarter",

@@ -157,7 +157,8 @@ checksum is rejected, never half-read. Full layout:
 - **Fact cards** are written by hand from the cached wiki pages into
   `data/seed/fact_cards.json` and loaded into the `fact_cards` table at
   build time (see D-15). Each fact comes from the card's source pages; cards
-  keep to Classic-era lore and leave out game mechanics. A card applies to
+  keep to Classic-era lore and leave out game mechanics; in zones that exist
+  only in Forever, Forever's own content counts as in-world (see D-36). A card applies to
   every entity whose lore came from its main source page (or to the NPC IDs it
   lists). The file can also name source pages that don't match their entity;
   the build drops their lore. Entities without a card get one at query time:
