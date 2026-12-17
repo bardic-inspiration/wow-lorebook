@@ -1,5 +1,5 @@
 {
-  "_note": "Which zones get wiki lore, fact cards and resolution fixtures. Adding a zone is one entry here; scripts/build_db.py --scrape reads this file. 'set' groups zones (prototype = the first two, test = the representative test set, wave2 and wave3 = the waves in docs/coverage.md). 'extra_subzones' names in-game subzones that Questie's zone data lacks (city districts, dungeon rooms), taken from the zone's wiki page; they become synthetic subzones so the strip's subzone hash resolves. See SPEC.md 'Data' and docs/coverage.md.",
+  "_note": "Which zones get wiki lore, fact cards and resolution fixtures. Adding a zone is one entry here; scripts/build_db.py --scrape reads this file. 'set' groups zones (prototype = the first two, test = the representative test set, wave2 to wave4 = the waves in docs/coverage.md). 'extra_subzones' names in-game subzones that Questie's zone data lacks (city districts, dungeon rooms), taken from the zone's wiki page; they become synthetic subzones so the strip's subzone hash resolves. See SPEC.md 'Data' and docs/coverage.md.",
   "max_npcs": 40,
   "zones": [
     {"name": "Redridge Mountains", "set": "prototype", "why": "Alliance leveling zone; the original prototype"},
@@ -39,7 +39,20 @@
     {"name": "Shadowfang Keep", "set": "wave3", "why": "dungeon in Arugal's keep in Silverpine Forest"},
     {"name": "The Stockade", "set": "wave3", "why": "dungeon in Stormwind's prison"},
     {"name": "Gnomeregan", "set": "wave3", "why": "dungeon in the irradiated gnome capital below Dun Morogh"},
-    {"name": "Razorfen Kraul", "set": "wave3", "why": "quilboar dungeon in the southern Barrens"}
+    {"name": "Razorfen Kraul", "set": "wave3", "why": "quilboar dungeon in the southern Barrens"},
+    {"name": "Alterac Mountains", "set": "wave4", "why": "ruined human kingdom, ogres and the Syndicate"},
+    {"name": "Arathi Highlands", "set": "wave4", "why": "Stromgarde's ruins, Hammerfall and Refuge Pointe"},
+    {"name": "Badlands", "set": "wave4", "why": "dragon-scarred desert, Kargath and the Uldaman dig"},
+    {"name": "Swamp of Sorrows", "set": "wave4", "why": "Stonard, the Sunken Temple's swamp and Marsh of the Ancients"},
+    {"name": "The Hinterlands", "set": "wave4", "why": "Wildhammer Aerie Peak and Revantusk trolls"},
+    {"name": "Desolace", "set": "wave4", "why": "centaur wars, Maraudon and the kodo graveyard"},
+    {"name": "Dustwallow Marsh", "set": "wave4", "why": "Theramore, Brackenwall and Onyxia's marsh"},
+    {"name": "Feralas", "set": "wave4", "why": "Feathermoon, Camp Mojache, Dire Maul's outskirts"},
+    {"name": "Tanaris", "set": "wave4", "why": "Gadgetzan, the Caverns of Time and the troll sands"},
+    {"name": "Razorfen Downs", "set": "wave4", "why": "Scourge-held quilboar barrow"},
+    {"name": "Uldaman", "set": "wave4", "why": "titan vault dug up by the Explorers' League"},
+    {"name": "Maraudon", "set": "wave4", "why": "centaur holy site and Theradras's cavern"},
+    {"name": "Sunken Temple", "set": "wave4", "why": "Atal'Hakkar, the drowned temple of Hakkar"}
   ],
   "extra_subzones": {
     "Stormwind City": ["Trade District", "Cathedral Square", "Old Town", "Dwarven District", "Mage Quarter",

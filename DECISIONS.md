@@ -17,6 +17,27 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-32 — Coverage wave 4: levels 30 to 50, Zul'Farrak deferred
+
+`2026-12-17` · #PR · Accepted
+
+**Decision:** The coverage list gains wave 4 of the plan in
+[`docs/coverage.md`](docs/coverage.md): the nine level 30 to 50 zones with
+Razorfen Downs, Uldaman, Maraudon and the Sunken Temple (13 places, one
+fixture each), under the same Classic-era-only rule as D-31. Zul'Farrak is
+left out of the list until Questie maps its instance; its outdoor subzone in
+Tanaris gets a card. A dungeon whose page is already carded as a subzone of an
+outdoor zone (Razorfen Downs, Uldaman) also gets a dungeon card from the same
+page, so the instance resolves too. Facts that read as quest steps or item
+drops, and claims a page could not place in the Classic era, are left out.
+
+**Why:** Reif's ask (2026-12-16) to keep pushing toward full world coverage,
+taken in plan order. Zul'Farrak can't resolve without Questie's instance map,
+and a card for it would never be picked.
+
+**Considered:** Mapping Zul'Farrak by hand in `extra_subzones`; left for a
+change that also checks the instance id in game.
+
 ## D-31 — Coverage waves 2 and 3: Classic-era state only
 
 `2026-12-16` · #11 · Accepted
