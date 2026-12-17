@@ -151,9 +151,10 @@ a `/reload`.
 
 ## Open questions
 
-- Dark panel by default with parchment as a setting, or parchment by default?
-- Bottom centre as the default spot?
+Settled and built: the dark panel by default with parchment as a setting,
+bottom centre, and the bundled open fonts (D-32). Still open:
+
 - Go ahead with protocol v2 (`/lore move`, UI scale, step-aside flags)?
 - Keep the quest log overlay, fold it into the journal, or drop it?
 - Add the native tooltip lore line from baked tidbits?
-- Bundle the open stand-in fonts, or default to the system serif and let players add fonts?
+- Build the parchment journal for recall?

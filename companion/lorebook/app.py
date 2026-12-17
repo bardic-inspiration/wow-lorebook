@@ -33,11 +33,22 @@ from .demo import demo_state
 from .facts import tidy
 from .llm import ChatClient, LLMError
 from .protocol import GameState, Mode
+from .ui import theme
 
 
 # ---------------------------------------------------------------------------------------------
 # Trigger edges
 # ---------------------------------------------------------------------------------------------
+
+def mode_name(mode: Mode) -> str:
+    """'location' | 'npc' | 'inspect' for the overlay's icon; '' for anything else."""
+    return {Mode.LOCATION: "location", Mode.NPC: "npc", Mode.INSPECT: "inspect"}.get(mode, "")
+
+
+def pretty_key(spec: str) -> str:
+    """'<ctrl>+<alt>+r' -> 'Ctrl+Alt+R'."""
+    return "+".join(p.strip("<>").capitalize() if len(p.strip("<>")) > 1 else p.upper() for p in spec.split("+"))
+
 class TriggerDetector:
     """Emits a mode when the strip's (counter, mode) pair changes. The first frame seen only primes
     the detector, so starting the companion mid-session doesn't replay the last command."""
@@ -167,7 +178,9 @@ class Controller(QObject):
         self.text = text_client or ChatClient(cfg.text)
         self.vision = vision_client or ChatClient(cfg.vision)
         self.ask_npc_line = ask_npc_line
-        self.overlay = NarrativeOverlay(cfg.overlay_width, cfg.overlay_anchor, cfg.font_size, cfg.narrative_seconds)
+        theme.load_fonts(cfg.font_title, cfg.font_body)
+        self.overlay = NarrativeOverlay(cfg.overlay_width, cfg.overlay_anchor, cfg.font_size, cfg.narrative_seconds,
+                                        cfg.overlay_style, cfg.overlay_margin)
         anchor = cfg.overlay_anchor.replace("bottom", "top")
         self.quest_panel = QuestLogPanel("topleft" if anchor == "topright" else "topright", cfg.font_size - 1)
         self.worker: LLMWorker | None = None
@@ -261,7 +274,7 @@ class Controller(QObject):
             self.run_prompt(b.location(state))
         elif mode == Mode.INSPECT:
             if shot is None:
-                self.overlay.show_message("Inspect", "No screenshot was available.")
+                self.overlay.show_message("Inspect", "No screenshot was available.", mode="inspect")
                 return
             tight, wide = inspect_crops(shot, state)
             if self.cfg.save_screenshots:
@@ -270,7 +283,7 @@ class Controller(QObject):
         elif mode == Mode.NPC:
             probe = b.npc(state)
             if probe.note:
-                self.overlay.show_message(probe.title, probe.note)
+                self.overlay.show_message(probe.title, probe.note, mode="npc")
                 return
             if self.ask_npc_line:
                 self._ask_line(state, probe.title)
@@ -293,7 +306,7 @@ class Controller(QObject):
 
     def run_prompt(self, prompt: Prompt) -> None:
         if prompt.note:
-            self.overlay.show_message(prompt.title, prompt.note)
+            self.overlay.show_message(prompt.title, prompt.note, mode=mode_name(prompt.mode))
             return
         if prompt.mode != Mode.NPC:
             self._pending_npc = None
@@ -303,11 +316,11 @@ class Controller(QObject):
         if key and key in self.cache:
             self.cache.move_to_end(key)
             text = self.cache[key]
-            self.overlay.show_message(prompt.title, text, prompt.sources)
+            self.overlay.show_message(prompt.title, text, prompt.sources, mode=mode_name(prompt.mode))
             self._finished(prompt, text)
             return
         self._prompt, self._streamed = prompt, False
-        self.overlay.begin(prompt.title)
+        self.overlay.begin(prompt.title, mode=mode_name(prompt.mode))
         if key and key == self._prewarm_key and self.prewarm_worker is not None:
             # The background narration of this very place is under way: show it instead of asking again.
             w, self.prewarm_worker, self._prewarm_key = self.prewarm_worker, None, ""
@@ -363,7 +376,8 @@ class Controller(QObject):
             self.npc_history.setdefault(npc_id, []).append((line, text.strip()))
             del self.npc_history[npc_id][:-6]
             self._pending_npc = None
-        self.history.appendleft({"title": prompt.title, "text": text, "sources": prompt.sources})
+        self.history.appendleft({"title": prompt.title, "text": text, "sources": prompt.sources,
+                                 "mode": mode_name(prompt.mode)})
         self.tidbits_seen.mark(prompt.tidbit_id)
         self.narration_finished.emit(text)
 
@@ -375,8 +389,10 @@ class Controller(QObject):
         self.status.emit(err)
         if prompt.fallback and not self.overlay.text:
             # Model down or failing: the facts themselves, plainly.
-            self.overlay.show_message(prompt.title, prompt.fallback, prompt.sources, note="The narrator is silent.")
-            self.history.appendleft({"title": prompt.title, "text": prompt.fallback, "sources": prompt.sources})
+            self.overlay.show_message(prompt.title, prompt.fallback, prompt.sources, note="The narrator is silent.",
+                                      mode=mode_name(prompt.mode))
+            self.history.appendleft({"title": prompt.title, "text": prompt.fallback, "sources": prompt.sources,
+                                     "mode": mode_name(prompt.mode)})
             self.tidbits_seen.mark(prompt.tidbit_id)
         else:
             self.overlay.append(("\n\n" if self.overlay.text else "") + f"[The narrator is silent: {err}]")
@@ -420,7 +436,8 @@ class Controller(QObject):
             idx = 0
         self._recall_index = idx
         e = self.history[idx]
-        self.overlay.show_message(e["title"], e["text"], e["sources"], note=f"{idx + 1} of {len(self.history)}")
+        self.overlay.show_message(e["title"], e["text"], e["sources"], note=f"{idx + 1} of {len(self.history)}",
+                                  mode=e.get("mode", ""))
 
     def toggle_lock(self) -> None:
         self.overlay.toggle_lock()
@@ -505,6 +522,7 @@ def setup_controls(app: QApplication, ctl: Controller, cfg: cfgmod.Config):
                     cfg.hotkey_recall: bridge.recall.emit, cfg.hotkey_quests: bridge.quests.emit,
                     cfg.hotkey_bio: bridge.bio.emit})
     if keys.start():
+        ctl.overlay.recall_hint = f"{pretty_key(cfg.hotkey_recall)} to recall"
         print(f"[lorebook] hotkeys: recall {cfg.hotkey_recall}, lock {cfg.hotkey_lock}, dismiss {cfg.hotkey_dismiss}, "
               f"quests {cfg.hotkey_quests}, bio {cfg.hotkey_bio}")
     else:

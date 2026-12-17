@@ -17,6 +17,30 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-32 — Dark narration panel, bottom centre
+
+`2026-12-17` · direct to main · Accepted
+
+**Decision:** The narration panel is drawn in the dark style from
+[`docs/ui-design.md`](docs/ui-design.md): a near-black see-through panel with
+a thin bronze edge, a round mode icon (compass, speech mark, eye), a gold
+title with the zone in grey beside it, cream body text, and a grey credit
+line with the recall key. It sits at bottom centre above the action bars,
+520 px wide. Titles and body use Cinzel and Alegreya, bundled under the SIL
+Open Font License; `font_title` and `font_body` take another font file or
+installed family. The old parchment look stays as `overlay_style =
+"parchment"`. Streamed text is redrawn at most every 50 ms. The parchment
+recall journal and protocol v2 wait.
+
+**Why:** Reif chose the dark panel from the mockups ("The dark panel rocks.
+Let's use that"). Pop-up text in the game is dark and see-through (tooltips,
+the talking head); bottom centre is where the talking head sits and is free
+in Classic. Open fonts keep Blizzard's fonts out of the repo (D-29).
+
+**Considered:** Parchment as the default (reads as a quest log, not a voice);
+keeping the corner spot (far from where the eye is); the game's own fonts
+(not ours to ship).
+
 ## D-31 — Coverage waves 2 and 3: Classic-era state only
 
 `2026-12-16` · #11 · Accepted

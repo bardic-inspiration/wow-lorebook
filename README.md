@@ -3,7 +3,7 @@
 A lore narrator for **World of Warcraft: Forever**. A small addon broadcasts your game state as a strip
 of coloured pixels in a screen corner. A Python companion reads that strip, looks up lore, quests and
 NPCs in a local SQLite database, asks a local llama.cpp model, and streams the answer into a
-parchment overlay over the game. Everything runs on your own PC.
+dark, tooltip-style panel over the game. Everything runs on your own PC.
 
 | Command | Mode | Model | What you get |
 |---|---|---|---|
@@ -203,7 +203,7 @@ python -m lorebook.app
 
 - A tray icon appears. Its menu has Show last narration, Quest log, Edit bio, Lock / unlock
   narration, Dismiss and Quit.
-- **Narration overlay:** fades in, shows two or three sentences, then fades out 30 seconds after it
+- **Narration overlay:** a dark panel at bottom centre, above your action bars. It fades in, shows two or three sentences, then fades out 30 seconds after it
   finishes (`narrative_seconds`; 0 keeps it up until you dismiss it). Mouse clicks pass through it
   to the game. **Lock** makes it stay up and catch the mouse so you can scroll; lock again to release.
 - **Recall:** `Ctrl+Alt+R` (or Show last narration) brings the last narration back. Press again while
@@ -236,7 +236,10 @@ dismiss, `Ctrl+Alt+Q` quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 | `fallback_seconds` | `6` | Show the facts if no reply has started by then |
 | `prewarm` | `true` | Narrate a new subzone in the background |
 | `cache_size` | `64` | Narrations kept in the in-memory cache |
-| `overlay_width`, `overlay_anchor`, `font_size` | `560`, `bottomright`, `15` | Overlay look |
+| `overlay_style` | `dark` | `dark` panel, or the older `parchment` |
+| `overlay_width`, `overlay_anchor`, `font_size` | `520`, `bottomcenter`, `16` | Overlay size, spot (`bottomcenter`, `topcenter` or a corner) and text size |
+| `overlay_margin` | `-1` | Pixels from the screen edge; `-1` clears the action bars at centre, 24 at corners |
+| `font_title`, `font_body` | bundled Cinzel, Alegreya | A `.ttf`/`.otf` path or an installed font family |
 | `location_radius` | `6` | "Near you" distance, in percent of the zone map |
 | `auto_location_cooldown` | `90` | Seconds between automatic Location narrations |
 | `save_screenshots` | `false` | Keep Inspect crops in `~/.wow-lorebook/inspect/` |
