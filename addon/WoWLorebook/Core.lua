@@ -1,5 +1,5 @@
 -- WoW Lorebook: read-only state broadcaster.
--- Draws a row of solid-colour cells in a screen corner that encode game state (see Protocol.lua).
+-- Draws solid-colour cells that encode game state (see Protocol.lua): a compass, or a strip in a corner.
 -- It reads public game state only, sends no input and talks to no other program.
 
 local ADDON_NAME, ns = ...
@@ -7,9 +7,12 @@ local P = ns.Protocol
 
 local DEFAULTS = {
     enabled = true,
-    corner = "TOPLEFT", -- TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT
-    cell = 2,           -- physical pixels per cell edge (1-4)
+    style = "compass",  -- compass (top centre, movable) or strip (a row of cells in a corner)
+    corner = "TOPLEFT", -- strip only: TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT
+    cell = 2,           -- physical pixels per cell edge (strip 1-4, compass 2-4)
     autoLocation = true,
+    live = false,       -- redraw twice a second instead of on events and the heartbeat
+    heartbeat = 30,     -- seconds between redraws with no event
 }
 
 local state = {
@@ -117,8 +120,14 @@ local function collectQuests()
 end
 
 ------------------------------------------------------------------------
--- Strip rendering
+-- Signal rendering: the straight strip in a corner, or the compass (signal.py has the layouts).
 ------------------------------------------------------------------------
+local ART = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Art\\"
+local ART_CANVAS = { [2] = 128, [3] = 128, [4] = 256 } -- texture sizes of CompassFace2/3/4
+local face, needle, moverGlow
+local lastRender = 0
+local moving = false
+
 local function physicalPixel()
     -- Size of one physical screen pixel in the units of an unparented frame at scale 1.
     local _, physH = GetPhysicalScreenSize()
@@ -126,50 +135,126 @@ local function physicalPixel()
     return 768 / physH
 end
 
+local function clampCell(n, lo)
+    return math.max(lo, math.min(4, math.floor(tonumber(n) or 2)))
+end
+
+local function compassGeometry()
+    local cell = clampCell(db.cell, 2)
+    return cell, ns.Layout.compass[cell]
+end
+
 local function layoutStrip()
     if not strip then return end
     local px = physicalPixel()
-    local size = math.max(1, math.min(4, math.floor(db.cell or 2))) * px
     strip:ClearAllPoints()
-    strip:SetPoint(db.corner) -- unparented, so this anchors to the screen corner
-    strip:SetSize(size * P.CELL_COUNT, size)
-    for i = 1, P.CELL_COUNT do
-        local t = cells[i]
-        t:ClearAllPoints()
-        t:SetSize(size, size)
-        -- Cells always run left-to-right so the reader scans one direction.
-        t:SetPoint("TOPLEFT", strip, "TOPLEFT", (i - 1) * size, 0)
+    if db.style == "strip" then
+        local cell = clampCell(db.cell, 1)
+        strip:SetPoint(db.corner) -- unparented, so this anchors to the screen corner
+        strip:SetSize(cell * px * P.SIGNAL_CELLS, cell * px)
+        for i = 1, P.SIGNAL_CELLS do
+            local t = cells[i]
+            t:ClearAllPoints()
+            t:SetSize(cell * px, cell * px)
+            -- Cells always run left-to-right so the reader scans one direction.
+            t:SetPoint("TOPLEFT", strip, "TOPLEFT", (i - 1) * cell * px, 0)
+        end
+        face:Hide()
+        needle:Hide()
+    else
+        local cell, L = compassGeometry()
+        local physW = GetPhysicalScreenSize()
+        local x = db.compassX or math.floor(((physW or 1920) - L.w) / 2)
+        local y = db.compassY or 4
+        -- Whole physical pixels from the top-left, so every gem lands on the pixel grid.
+        strip:SetPoint("TOPLEFT", nil, "TOPLEFT", x * px, -y * px)
+        strip:SetSize(L.w * px, L.h * px)
+        for i = 1, P.SIGNAL_CELLS do
+            local t, pos = cells[i], L.cells[i]
+            t:ClearAllPoints()
+            t:SetSize(cell * px, cell * px)
+            t:SetPoint("TOPLEFT", strip, "TOPLEFT", pos[1] * px, -pos[2] * px)
+        end
+        local canvas = ART_CANVAS[cell]
+        face:SetTexture(ART .. "CompassFace" .. cell)
+        face:SetTexCoord(0, L.w / canvas, 0, L.h / canvas)
+        face:ClearAllPoints()
+        face:SetPoint("TOPLEFT", strip, "TOPLEFT", 0, 0)
+        face:SetSize(L.w * px, L.h * px)
+        face:Show()
+        local n = math.floor(L.face * 2) * px
+        needle:ClearAllPoints()
+        needle:SetPoint("CENTER", strip, "TOPLEFT", L.cx * px, -L.cy * px)
+        needle:SetSize(n, n)
     end
     strip:SetShown(db.enabled)
 end
 
 local function createStrip()
     -- No parent: stays visible when the UI is hidden with Alt+Z and ignores UI scale.
-    strip = CreateFrame("Frame", "WoWLorebookStrip", nil)
+    strip = CreateFrame("Frame", "WoWLorebookSignal", nil)
     strip:SetFrameStrata("TOOLTIP")
     strip:SetFrameLevel(9999)
     strip:SetScale(1)
-    for i = 1, P.CELL_COUNT do
+    for i = 1, P.SIGNAL_CELLS do
         local t = strip:CreateTexture(nil, "OVERLAY")
         if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
         if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
         t:SetColorTexture(0, 0, 0, 1)
         cells[i] = t
     end
+    face = strip:CreateTexture(nil, "BACKGROUND")
+    needle = strip:CreateTexture(nil, "ARTWORK")
+    needle:SetTexture(ART .. "CompassNeedle")
+    needle:Hide()
+    moverGlow = strip:CreateTexture(nil, "BORDER")
+    moverGlow:SetAllPoints(strip)
+    moverGlow:SetColorTexture(1, 0.82, 0, 0.35)
+    moverGlow:Hide()
+    strip:SetMovable(true)
+    strip:SetClampedToScreen(true)
+    strip:RegisterForDrag("LeftButton")
+    strip:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    strip:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local px = physicalPixel()
+        db.compassX = math.floor((self:GetLeft() or 0) / px + 0.5)
+        db.compassY = math.floor((768 - (self:GetTop() or 768)) / px + 0.5)
+        layoutStrip()
+    end)
+    strip:EnableMouse(false)
     layoutStrip()
 end
 
 local function render()
     if not strip or not db.enabled then return end
-    local bytes = P.packFrame(state)
-    local rgb = P.toCells(bytes)
-    for i = 1, P.CELL_COUNT do
-        local c = rgb[i]
+    lastRender = GetTime and GetTime() or 0
+    local colours = P.signalColours(P.packFrame(state), db.style == "strip" and "strip" or "compass")
+    for i = 1, P.SIGNAL_CELLS do
+        local c = colours[i]
         cells[i]:SetColorTexture(c[1] / 255, c[2] / 255, c[3] / 255, 1)
     end
 end
 
-local function refresh(full)
+-- Facing: the needle points where the character faces, north up (like the minimap arrow).
+local lastFacing
+local function updateNeedle()
+    if not needle or db.style == "strip" or not db.enabled then return end
+    local f = GetPlayerFacing and readable(GetPlayerFacing())
+    if not f then
+        if lastFacing then needle:Hide(); lastFacing = nil end
+        return
+    end
+    if f ~= lastFacing then
+        needle:SetRotation(f)
+        needle:Show()
+        lastFacing = f
+    end
+end
+
+-- show: redraw the signal now. Otherwise it changes only on events (a trigger, a new subzone,
+-- entering the world) and every db.heartbeat seconds, unless db.live is on.
+local function refresh(full, show)
     local mapID, x, y, posMissing = getMapAndPosition()
     local instanceID, inInstance = getInstanceID()
     local npcId, hidden = getTargetNpcId()
@@ -186,13 +271,13 @@ local function refresh(full)
     if hidden then flags = flags + P.FLAG_TARGET_HIDDEN end
     if posMissing then flags = flags + P.FLAG_POSITION_UNAVAILABLE end
     state.flags = flags
-    render()
+    if show or db.live then render() end
 end
 
 local function trigger(mode)
     state.counter = (state.counter + 1) % 16
     state.mode = mode
-    refresh(true)
+    refresh(true, true)
 end
 
 ------------------------------------------------------------------------
@@ -203,10 +288,13 @@ local elapsedSince = 0
 local lastAutoSubzone
 
 frame:SetScript("OnUpdate", function(_, elapsed)
+    if not db then return end
+    updateNeedle()
     elapsedSince = elapsedSince + elapsed
     if elapsedSince >= MOVEMENT_INTERVAL then
         elapsedSince = 0
-        refresh(false)
+        local now = GetTime and GetTime() or 0
+        refresh(false, now - lastRender >= (db.heartbeat or 30))
     end
 end)
 
@@ -218,11 +306,11 @@ frame:SetScript("OnEvent", function(_, event, arg1)
             if db[k] == nil then db[k] = v end
         end
         createStrip()
-        refresh(true)
+        refresh(true, true)
     elseif not db then
         return
     elseif event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS" or event == "ZONE_CHANGED_NEW_AREA" then
-        refresh(true)
+        refresh(true, true)
         -- Auto Location mode: a subzone change counts as a Location trigger.
         if db.autoLocation and lastSubzoneText ~= "" and lastSubzoneText ~= lastAutoSubzone then
             lastAutoSubzone = lastSubzoneText
@@ -230,7 +318,9 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         end
     elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         layoutStrip()
-        refresh(false)
+        refresh(false, true)
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        refresh(true, true)
     else
         refresh(true)
     end
@@ -262,38 +352,75 @@ SlashCmdList.WOWLOREBOOK = function(input)
     elseif cmd == "show" or cmd == "hide" then
         db.enabled = (cmd == "show")
         layoutStrip()
-        refresh(true)
-        say("strip " .. (db.enabled and "shown" or "hidden"))
+        refresh(true, true)
+        say("signal " .. (db.enabled and "shown" or "hidden"))
+    elseif cmd == "style" then
+        if rest == "compass" or rest == "strip" then
+            db.style = rest
+            if rest == "compass" and (db.cell or 2) < 2 then db.cell = 2 end
+            layoutStrip()
+            refresh(true, true)
+            say("style " .. rest)
+        else
+            say("usage: /lore style compass|strip")
+        end
+    elseif cmd == "move" then
+        if db.style == "strip" then
+            say("the strip sits in a corner; use /lore corner, or /lore style compass")
+        else
+            moving = not moving
+            strip:EnableMouse(moving)
+            moverGlow:SetShown(moving)
+            say(moving and "drag the compass, then type /lore move again to lock it" or "compass locked")
+        end
+    elseif cmd == "reset" then
+        db.compassX, db.compassY = nil, nil
+        layoutStrip()
+        refresh(false, true)
+        say("compass back at the top centre")
     elseif cmd == "corner" then
         local c = rest:upper()
         if c == "TOPLEFT" or c == "TOPRIGHT" or c == "BOTTOMLEFT" or c == "BOTTOMRIGHT" then
             db.corner = c
             layoutStrip()
-            refresh(false)
-            say("corner " .. c)
+            refresh(false, true)
+            say("corner " .. c .. (db.style == "strip" and "" or " (used by the strip style)"))
         else
             say("usage: /lore corner topleft|topright|bottomleft|bottomright")
         end
     elseif cmd == "cell" then
         local n = tonumber(rest)
-        if n and n >= 1 and n <= 4 then
+        local lo = db.style == "strip" and 1 or 2
+        if n and n >= lo and n <= 4 then
             db.cell = math.floor(n)
             layoutStrip()
-            refresh(false)
+            refresh(false, true)
             say("cell size " .. db.cell .. " px")
         else
-            say("usage: /lore cell 1-4")
+            say("usage: /lore cell " .. lo .. "-4")
         end
     elseif cmd == "auto" then
         db.autoLocation = not db.autoLocation
         say("auto Location on subzone change " .. (db.autoLocation and "on" or "off"))
+    elseif cmd == "live" then
+        db.live = not db.live
+        refresh(false, true)
+        say(db.live and "live: the signal updates twice a second"
+            or ("events: the signal updates on commands, new subzones and every " .. db.heartbeat .. " s"))
     elseif cmd == "status" then
         say(("map %d instance %d subzone %q npc %d quests %d counter %d mode %d flags %d"):format(
             state.uiMapID or 0, state.instanceID or 0, lastSubzoneText or "", state.npcId or 0,
             #state.quests, state.counter, state.mode, state.flags or 0))
+        local function cvar(name)
+            local ok, v = pcall(GetCVar, name)
+            return ok and v or "?"
+        end
+        say(("style %s cell %d %s; video gamma %s brightness %s contrast %s (the reader adjusts)"):format(
+            db.style, db.cell, db.live and "live" or "events", cvar("Gamma"), cvar("Brightness"), cvar("Contrast")))
     else
-        say("/lore inspect | loc | npc | status | show | hide | corner <c> | cell <1-4> | auto")
+        say("/lore inspect | loc | npc | status | show | hide | style compass|strip | move | reset"
+            .. " | corner <c> | cell <n> | auto | live")
     end
 end
 
-ns.Core = { refresh = refresh, trigger = trigger, state = state }
+ns.Core = { refresh = refresh, trigger = trigger, state = state, render = render }

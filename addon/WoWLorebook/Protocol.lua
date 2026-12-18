@@ -1,4 +1,4 @@
--- WoW Lorebook: pixel-strip protocol encoder (v1).
+-- WoW Lorebook: frame encoder (layout v1) and signal colours (format 2).
 -- Pure Lua 5.1 with no WoW API calls, so it runs in the game and in the offline tests.
 -- The byte layout is documented in docs/spec/protocol.md and mirrored by companion/lorebook/protocol.py.
 
@@ -10,7 +10,6 @@ ns.Protocol = P
 
 P.VERSION = 1
 P.FRAME_BYTES = 87
-P.CELL_COUNT = 29 -- 87 bytes / 3 channels
 P.MAX_QUESTS = 20
 
 P.MODE_IDLE = 0
@@ -162,12 +161,42 @@ function P.packFrame(state)
     return b
 end
 
--- Groups bytes into RGB triples, each component 0..255.
-function P.toCells(bytes)
+------------------------------------------------------------------------
+-- Signal format 2 (mirrors companion/lorebook/signal.py): a 7-cell plaque, then each byte as
+-- four 2-bit symbols, one per colour channel, drawn at one of four levels. The plaque's
+-- primaries mark the layout and its greys let the reader cancel the game's gamma, brightness
+-- and contrast.
+------------------------------------------------------------------------
+P.LEVELS = { 0, 85, 170, 255 }
+P.PLAQUE_CELLS = 7
+P.DATA_CELLS = 116 -- 87 bytes * 4 symbols / 3 channels
+P.SIGNAL_CELLS = 123
+P.MARKS = {
+    strip = { { 255, 0, 0 }, { 0, 255, 0 }, { 0, 0, 255 } },
+    compass = { { 255, 0, 0 }, { 0, 0, 255 }, { 0, 255, 0 } },
+}
+
+-- Bytes to 2-bit symbols, most significant pair first (348 for a frame).
+function P.toSymbols(bytes)
+    local s = {}
+    for i = 1, #bytes do
+        local b = bytes[i]
+        s[#s + 1] = floor(b / 64) % 4
+        s[#s + 1] = floor(b / 16) % 4
+        s[#s + 1] = floor(b / 4) % 4
+        s[#s + 1] = b % 4
+    end
+    return s
+end
+
+-- The 123 cell colours (each {r, g, b}, 0..255), plaque first, for "strip" or "compass".
+function P.signalColours(bytes, layout)
     local cells = {}
-    for i = 1, P.CELL_COUNT do
-        local j = (i - 1) * 3
-        cells[i] = { bytes[j + 1], bytes[j + 2], bytes[j + 3] }
+    for _, c in ipairs(P.MARKS[layout] or P.MARKS.strip) do cells[#cells + 1] = c end
+    for _, v in ipairs(P.LEVELS) do cells[#cells + 1] = { v, v, v } end
+    local s = P.toSymbols(bytes)
+    for i = 1, #s, 3 do
+        cells[#cells + 1] = { P.LEVELS[s[i] + 1], P.LEVELS[s[i + 1] + 1], P.LEVELS[s[i + 2] + 1] }
     end
     return cells
 end

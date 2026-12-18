@@ -4,7 +4,7 @@
     python -m lorebook.wizard setup     # find llama-server, the model and the screen; write config.toml
     python -m lorebook.wizard start     # start llama-server (if set up) and the companion
     python -m lorebook.wizard check     # every diagnostic, starting llama-server if needed
-    python -m lorebook.wizard strip     # read the strip and save a picture of the corner
+    python -m lorebook.wizard strip     # read the compass or strip and save a picture
     python -m lorebook.wizard demo      # a demo narration, no game needed
     python -m lorebook.wizard stop      # stop a llama-server the launcher left running
 
@@ -260,14 +260,15 @@ class Wizard:
         if len(monitors) == 1:
             m = monitors[0]
             self.cfg.monitor = m["index"]
-            c.say(f"  One monitor ({m['width']}x{m['height']}), so the strip is read there.")
+            c.say(f"  One monitor ({m['width']}x{m['height']}), so the signal is read there.")
         elif monitors:
             c.say("  Which monitor is the game on?")
             labels = [f"{m['width']}x{m['height']} at {m['left']},{m['top']}" for m in monitors]
             idx = [m["index"] for m in monitors]
             default = idx.index(self.cfg.monitor) + 1 if self.cfg.monitor in idx else 1
             self.cfg.monitor = idx[int(c.pick(labels, default)) - 1]
-        c.say("  Which corner does the addon draw the strip in? (In game, /lore corner sets it.)")
+        c.say("  The compass is found wherever it is. If you use the strip instead (/lore style strip),")
+        c.say("  which corner is it in? (In game, /lore corner sets it; it's also where the reader looks first.)")
         default = CORNERS.index(self.cfg.corner) + 1 if self.cfg.corner in CORNERS else 1
         self.cfg.corner = CORNERS[int(c.pick(list(CORNERS), default)) - 1]
 
@@ -443,15 +444,15 @@ class Wizard:
 
     def strip(self, delay: int = 5) -> int:
         c = self.con
-        c.say("\n=== Strip test ===")
+        c.say("\n=== Signal test ===")
         c.say("Have the game running with the addon on. Switch to the game window now;")
-        c.say("make sure this window doesn't cover the strip's corner.")
+        c.say("make sure this window doesn't cover the compass (top centre) or the strip's corner.")
         for left in range(delay, 0, -1):
             c.say(f"  reading in {left}...")
             time.sleep(1)
         check = doctor.check_strip(self.cfg)
         c.say(doctor.format_report([check]))
-        if c.yes("Watch the strip live (Ctrl+C to stop)?", False):
+        if c.yes("Watch the signal live (Ctrl+C to stop)?", False):
             self.run_logged([sys.executable, "-m", "lorebook.bridge", "--corner", self.cfg.corner,
                              "--monitor", str(self.cfg.monitor)], "bridge")
         return 0 if check.status == doctor.OK else 1
@@ -462,7 +463,7 @@ class Wizard:
         report = doctor.format_report(doctor.run_checks(self.cfg, self.path))
         c.say(report)
         path = doctor.make_bundle(report + "\n\n" + doctor.dump_config(self.cfg, self.path), self.path)
-        c.say(f"\nSaved {path}\nIt holds this report, your settings, the recent logs and strip pictures.")
+        c.say(f"\nSaved {path}\nIt holds this report, your settings, the recent logs and signal pictures.")
         return 0
 
     def settings(self) -> int:
@@ -474,7 +475,7 @@ class Wizard:
         return 0
 
     # ---- the menu --------------------------------------------------------------------------
-    MENU = (("Start the narrator", "start"), ("Check everything", "check"), ("Test the strip", "strip"),
+    MENU = (("Start the narrator", "start"), ("Check everything", "check"), ("Test the signal", "strip"),
             ("Try a demo narration", "demo"), ("Run setup again", "setup"),
             ("Show settings and log folder", "settings"), ("Make a debug report (zip)", "bundle"),
             ("Stop a llama-server left running", "stop"))

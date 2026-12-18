@@ -57,7 +57,22 @@ eq(frame[25] * 65536 + frame[26] * 256 + frame[27], 20, "quest 1")
 eq(frame[28] * 65536 + frame[29] * 256 + frame[30], 97279, "quest 2 (>65535)")
 eq(frame[85], 0x12, "version + flags")
 eq(frame[86] * 256 + frame[87], P.crc16(frame, 85), "trailing crc16")
-eq(#P.toCells(frame), 29, "29 cells")
+local sym = P.toSymbols({ 0x1B, 0xE4 })
+eq(table.concat(sym, ","), "0,1,2,3,3,2,1,0", "symbols, most significant pair first")
+local colours = P.signalColours(frame, "compass")
+eq(#colours, 123, "123 signal cells")
+eq(colours[2][3], 255, "compass plaque: blue second")
+eq(colours[3][2], 255, "compass plaque: green third")
+eq(P.signalColours(frame, "strip")[2][2], 255, "strip plaque: green second")
+eq(colours[5][1], 85, "calibration grey 85")
+-- First data cell holds the first three symbols of 0xAA: 2, 2, 2.
+eq(colours[8][1] .. "," .. colours[8][2] .. "," .. colours[8][3], "170,170,170", "first data cell")
+
+local Lns = {}
+assert(loadfile(ADDON_DIR .. "Layout.lua"))("WoWLorebook", Lns)
+for _, cell in ipairs({ 2, 3, 4 }) do
+    eq(#Lns.Layout.compass[cell].cells, 123, "compass layout " .. cell .. " has 123 cells")
+end
 
 ------------------------------------------------------------------------
 -- Mocked WoW environment for Core.lua
@@ -83,11 +98,15 @@ function CreateFrame(_, name)
         self.textures[#self.textures + 1] = t
         return t
     end
-    if name == "WoWLorebookStrip" then stripFrame = f elseif not name then eventFrame = eventFrame or f end
+    if name == "WoWLorebookSignal" then stripFrame = f elseif not name then eventFrame = eventFrame or f end
     return f
 end
 
 UIParent = { GetEffectiveScale = function() return 0.8 end }
+local now = 100
+function GetTime() return now end
+function GetPlayerFacing() return 1.25 end
+function GetCVar(name) return ({ Gamma = "1.2", Brightness = "50", Contrast = "55" })[name] end
 function GetPhysicalScreenSize() return 2560, 1440 end
 function GetScreenWidth() return 2560 / 1.5 / 0.8 end
 function GetScreenHeight() return 1440 / 1.5 / 0.8 end
@@ -122,28 +141,40 @@ C_QuestLog = {
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) chat[#chat + 1] = m end }
 SlashCmdList = {}
 
+assert(loadfile(ADDON_DIR .. "Layout.lua"))("WoWLorebook", ns)
 assert(loadfile(ADDON_DIR .. "Core.lua"))("WoWLorebook", ns)
 check(eventFrame ~= nil, "event frame created")
 eventFrame.scripts.OnEvent(eventFrame, "ADDON_LOADED", "WoWLorebook")
 check(stripFrame ~= nil, "strip frame created")
-eq(#stripFrame.textures, 29, "29 cell textures")
+check(#stripFrame.textures >= 123, "123 cell textures")
 eq(WoWLorebookDB.cell, 2, "default cell size saved")
+eq(WoWLorebookDB.style, "compass", "compass by default")
 
 local frames = {}
 local function captureFrame()
     local hex = {}
-    for i = 1, 29 do
+    for i = 1, 123 do
         local rgb = stripFrame.textures[i].rgb
         for c = 1, 3 do
             local v = math.floor(rgb[c] * 255 + 0.5)
             hex[#hex + 1] = string.format("%02x", v)
         end
     end
-    return table.concat(hex)
+    return WoWLorebookDB.style .. ":" .. table.concat(hex)
+end
+-- Reads the drawn colours back into frame bytes (levels 0/85/170/255 -> symbols 0-3).
+local function drawnBytes()
+    local s = {}
+    for i = 8, 123 do
+        local rgb = stripFrame.textures[i].rgb
+        for c = 1, 3 do s[#s + 1] = math.floor(rgb[c] * 255 / 85 + 0.5) end
+    end
+    local bytes = {}
+    for i = 1, #s, 4 do bytes[#bytes + 1] = s[i] * 64 + s[i + 1] * 16 + s[i + 2] * 4 + s[i + 3] end
+    return bytes
 end
 local function cellByte(index0)
-    local cell = stripFrame.textures[math.floor(index0 / 3) + 1].rgb
-    return math.floor(cell[(index0 % 3) + 1] * 255 + 0.5)
+    return drawnBytes()[index0 + 1]
 end
 
 -- Idle frame in Redridge.
@@ -190,19 +221,50 @@ eventFrame.scripts.OnEvent(eventFrame, "ZONE_CHANGED")
 eq(cellByte(3), 0x52, "auto location trigger: counter 5, mode 2")
 frames[#frames + 1] = "auto_loc " .. captureFrame()
 
+-- Events mode: moving around redraws nothing until an event or the heartbeat.
+local before = captureFrame()
+world.combat = true
+eventFrame.scripts.OnUpdate(eventFrame, 0.6)
+eq(captureFrame(), before, "no redraw between events")
+now = now + 31
+eventFrame.scripts.OnUpdate(eventFrame, 0.6)
+check(captureFrame() ~= before, "heartbeat redraws")
+SlashCmdList.WOWLOREBOOK("live")
+eq(WoWLorebookDB.live, true, "live command")
+before = captureFrame()
+world.combat = false
+eventFrame.scripts.OnUpdate(eventFrame, 0.6)
+check(captureFrame() ~= before, "live mode redraws on movement")
+SlashCmdList.WOWLOREBOOK("live")
+
+-- The strip style.
+SlashCmdList.WOWLOREBOOK("style strip")
+eq(WoWLorebookDB.style, "strip", "style command")
+frames[#frames + 1] = "strip " .. captureFrame()
+eq(stripFrame.textures[2].rgb[2], 1, "strip plaque: green second")
+SlashCmdList.WOWLOREBOOK("style compass")
+SlashCmdList.WOWLOREBOOK("cell 1")
+eq(WoWLorebookDB.cell, 2, "compass refuses 1 px cells")
+SlashCmdList.WOWLOREBOOK("move")
+check(chat[#chat]:find("drag", 1, true) ~= nil, "move unlocks")
+SlashCmdList.WOWLOREBOOK("move")
+
 -- Settings commands.
 SlashCmdList.WOWLOREBOOK("cell 3")
 eq(WoWLorebookDB.cell, 3, "cell command")
 SlashCmdList.WOWLOREBOOK("corner bottomright")
 eq(WoWLorebookDB.corner, "BOTTOMRIGHT", "corner command")
 SlashCmdList.WOWLOREBOOK("status")
-check(chat[#chat]:find("instance 48", 1, true) ~= nil, "status output")
+check(chat[#chat - 1]:find("instance 48", 1, true) ~= nil, "status output")
+check(chat[#chat]:find("gamma 1.2", 1, true) ~= nil, "status shows video settings")
 
 -- Every rendered frame must carry a valid CRC.
 for _, line in ipairs(frames) do
-    local hex = line:match(" (%x+)$")
+    local hex = line:match(":(%x+)$")
+    local s = {}
+    for i = 7 * 6 + 1, #hex, 2 do s[#s + 1] = math.floor(tonumber(hex:sub(i, i + 1), 16) / 85 + 0.5) end
     local bytes = {}
-    for i = 1, #hex, 2 do bytes[#bytes + 1] = tonumber(hex:sub(i, i + 1), 16) end
+    for i = 1, #s, 4 do bytes[#bytes + 1] = s[i] * 64 + s[i + 1] * 16 + s[i + 2] * 4 + s[i + 3] end
     eq(bytes[86] * 256 + bytes[87], P.crc16(bytes, 85), "crc valid for " .. line:match("^(%S+)"))
 end
 

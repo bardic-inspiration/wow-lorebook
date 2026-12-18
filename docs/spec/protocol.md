@@ -1,11 +1,12 @@
-# Pixel-strip protocol
+# Signal protocol
 
-The frame the addon draws and the companion reads: layout, rendering, triggers and hashes.
+The frame the addon draws and the companion reads: layout, how it's drawn as a compass or a strip,
+updates, triggers and hashes.
 Part of [`SPEC.md`](../../SPEC.md).
 
 ## Frame layout (version 1)
 
-Big-endian, 87 bytes, drawn as 29 RGB cells (3 bytes per cell).
+Big-endian, 87 bytes.
 
 | Offset | Bytes | Field |
 |---|---|---|
@@ -23,15 +24,56 @@ Big-endian, 87 bytes, drawn as 29 RGB cells (3 bytes per cell).
 | 84 | 1 | High nibble protocol version (1); low nibble flags: 1 in instance, 2 in combat, 4 target hidden, 8 position unavailable |
 | 85 | 2 | CRC-16/CCITT-FALSE over bytes 0-84 |
 
-Quest IDs take 3 bytes because Forever quest IDs exceed 65,535 (see D-3). Each cell is N x N physical pixels (default 2, configurable 1-4); the reader detects N from the header.
+Quest IDs take 3 bytes because Forever quest IDs exceed 65,535 (see D-3).
 
-## Rendering
-- 29 solid cells, left to right, in the configured corner (`/lore corner`), each `cell` x `cell`
-  physical pixels (`/lore cell 1-4`, default 2). The frame has no parent, so it ignores UI scale
-  and stays visible when the UI is hidden (Alt+Z).
-- Colours are `SetColorTexture(byte/255, ...)`. Anything that alters colours (HDR, colour filters,
-  Windows Night Light, NVIDIA/AMD filters, ReShade) breaks the checksum; the reader then reports
-  "checksum mismatch" instead of returning wrong data.
+## Drawing the frame (signal format 2)
+
+The frame is drawn as 123 solid square cells, each `cell` x `cell` physical pixels. Every channel
+of a cell carries one 2-bit symbol as one of four levels, 0, 85, 170 or 255 (see D-38):
+
+- **Plaque**, 7 cells: three primaries that mark the layout (strip: red, green, blue; compass: red,
+  blue, green), then four calibration greys at the four levels, darkest first.
+- **Data**, 116 cells: the 87 bytes as 348 symbols, each byte's 4 symbols most significant first,
+  filling R, G, B of each cell in turn (the last cell is padded with zeros).
+
+The reader finds the plaque by its primaries, reads the four greys as drawn on screen, and decodes
+each channel with thresholds halfway between neighbouring greys. So in-game Gamma, Brightness and
+Contrast, and any other curve that keeps the four levels in order and apart (at least 16 per
+channel), leave the frame readable with no setting to change. Colours squashed until neighbouring
+greys run together are refused as "levels too close", and anything that changes pixels unevenly
+fails the CRC; neither ever returns wrong data.
+
+Two layouts, chosen with `/lore style`:
+
+| Layout | Where | Cell size | Size at cell 2 |
+|---|---|---|---|
+| `compass` (default) | Top centre, movable (`/lore move`) | 2-4 (default 2) | 84 x 90 px |
+| `strip` | One row in a screen corner (`/lore corner`) | 1-4 | 246 x 2 px |
+
+- **Compass:** the plaque sits along the top of a round bezel; the data cells are two rings of gems
+  (62 outer, 54 inner) set in it, with our own face and a needle that turns with the player's
+  facing. Cell positions are integer pixels generated in Python and written to
+  `addon/WoWLorebook/Layout.lua` (`scripts/gen_layout.py`), so both sides agree exactly; the art
+  is our own, drawn by `scripts/make_compass_art.py` (no Blizzard art). Mockups:
+  [`docs/mockups/signal-compass.png`](../mockups/signal-compass.png).
+- **Strip:** the 123 cells in a row, left to right, plaque first.
+
+Both frames have no parent, so they ignore UI scale and stay visible with the UI hidden (Alt+Z).
+Colours are `SetColorTexture(level/255, ...)`.
+
+The reader looks first in the configured corner, then searches the whole monitor, and from then on
+grabs only a small box around the signal; after 5 failed reads it searches again (at most every
+2 seconds), so moving the compass or switching style needs no restart.
+
+## Updates
+
+The signal is redrawn on events, not continuously: on a trigger, a subzone change, entering the
+world, a display or UI-scale change, slash commands, and a heartbeat every 30 seconds
+(`heartbeat` in the addon's saved settings). Between redraws the gems stay still, so the compass
+doesn't flicker. `/lore live` switches back to redrawing twice a second. The cursor and position
+are read at trigger time, so Inspect, Location, automatic Location and pre-warm work the same in
+either mode; only the nearby-quest labels the companion shows between triggers can be up to one
+heartbeat old (see D-39).
 
 ## Triggers
 The trigger counter increments on every `/lore inspect|loc|npc` and on auto-Location (subzone
@@ -46,3 +88,5 @@ the first frame after it starts. Mode stays set until the next trigger.
 - Subzone hash: CRC-32/IEEE of the UTF-8 `GetSubZoneText()` (client locale). The database stores
   CRC-32 of English subzone names, so non-English clients need localized names, which v1 doesn't have (see D-4).
 - Checksum: CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over bytes 0-84.
+- The sync header `AA 55 FF` is checked after decoding; it no longer marks the strip on screen
+  (the plaque does).

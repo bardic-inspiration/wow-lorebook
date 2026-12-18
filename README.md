@@ -1,7 +1,7 @@
 # WoW Lorebook Overlay
 
-A lore narrator for **World of Warcraft: Forever**. A small addon broadcasts your game state as a strip
-of coloured pixels in a screen corner. A Python companion reads that strip, looks up lore, quests and
+A lore narrator for **World of Warcraft: Forever**. A small addon broadcasts your game state as coloured
+pixels, drawn as a small compass at the top of the screen. A Python companion reads them, looks up lore, quests and
 NPCs in a local SQLite database, asks a local llama.cpp model, and streams the answer into a
 dark, tooltip-style panel over the game. Everything runs on your own PC.
 
@@ -18,14 +18,14 @@ Location also fires on its own when you enter a new subzone, at most once every 
 
 ## How this repo works
 
-- [`SPEC.md`](SPEC.md) is the design: what to build. The strip format is in
+- [`SPEC.md`](SPEC.md) is the design: what to build. The signal format is in
   [`docs/spec/protocol.md`](docs/spec/protocol.md).
 - [`DECISIONS.md`](DECISIONS.md) records what was decided, and why.
 - [`AGENTS.md`](AGENTS.md) is how work is done — read it first.
 - Changes commit straight to `main` once `check` passes locally.
 
 ```
-addon/WoWLorebook/      Lua addon (Protocol.lua encoder, Core.lua events, strip, slash commands)
+addon/WoWLorebook/      Lua addon (Protocol.lua encoder, Core.lua events, compass/strip, slash commands)
 addon/tests/            Lua 5.1 tests against a mocked WoW API
 companion/lorebook/     Python companion (decoder, database, prompts, llama.cpp client, PyQt6 overlays)
 companion/tests/        pytest suite, including a Lua -> pixels -> Python round trip
@@ -45,9 +45,10 @@ scripts/check.sh                     # addon tests, then the companion's pytest 
 ```
 
 The Python suite runs headless (`QT_QPA_PLATFORM=offscreen`) and covers the protocol, frames made by
-the Lua addon decoded from rendered pixels at cell sizes 1 to 4 in every corner, the database build,
+the Lua addon decoded from rendered pixels (compass and strip, every cell size, and through simulated
+Gamma, Brightness and Contrast changes), the database build,
 robots.txt handling, prompt assembly for each mode, the llama.cpp client against the stand-in server,
-the overlays, and the trigger pipeline from strip to narration.
+the overlays, and the trigger pipeline from signal to narration.
 
 ## Install and play
 
@@ -58,8 +59,9 @@ the overlays, and the trigger pipeline from strip to narration.
 2. Start the game and enable **WoW Lorebook** on the character screen.
 3. Use **Windowed (Fullscreen)** display mode. Exclusive fullscreen hides other windows, so the
    overlays won't show.
-4. Turn off anything that shifts colours on the whole screen: Windows HDR, Night light, colour filters,
-   and vendor "vibrance" settings. The strip's checksum fails if pixel colours change.
+4. The game's own Gamma, Brightness and Contrast can be anything: the reader calibrates from greys the
+   addon draws. Very strong whole-screen filters (Windows HDR, colour filters, heavy vendor "vibrance")
+   can still squash the colours; turn them off if the signal won't decode.
 
 Make three macros and put them on keys:
 
@@ -70,11 +72,17 @@ Make three macros and put them on keys:
 ```
 
 For Inspect, hover the mouse over what you want described and press the key. The cursor position at
-that moment goes into the strip.
+that moment goes into the signal.
 
-Other commands: `/lore show`, `/lore hide`, `/lore corner topleft|topright|bottomleft|bottomright`,
-`/lore cell 1-4` (cell size in physical pixels, default 2), `/lore auto` (toggle automatic Location),
-`/lore status`.
+The signal is a small compass at the top centre of the screen; its gems carry the data and its needle
+follows your facing. It changes only when something happens (a trigger, a new subzone, every 30
+seconds otherwise), so it stays still while you play.
+
+Other commands: `/lore show`, `/lore hide`, `/lore move` (drag the compass; again to lock it),
+`/lore reset` (put it back), `/lore style compass|strip` (strip = the old row of pixels in a corner),
+`/lore corner topleft|topright|bottomleft|bottomright` (for the strip), `/lore cell 2-4` (cell size in
+physical pixels, default 2; the strip also takes 1), `/lore live` (redraw twice a second), `/lore auto`
+(toggle automatic Location), `/lore status`.
 
 ### 2. Set up and start with the launcher
 
@@ -88,7 +96,7 @@ with "Add python.exe to PATH" ticked), then walks you through setup:
    of a drive), or you paste its path or browse for it. Or skip it and start llama-server yourself.
 3. **Model:** lists the `.gguf` models it finds, Gemma 4 E4B first, and pairs the model with its
    vision projector (`mmproj`). GPU layers, context size and port can be changed here too.
-4. **Screen:** picks the monitor the game is on (on its own when there's one) and the strip's corner.
+4. **Screen:** picks the monitor the game is on (on its own when there's one) and the strip's corner (the compass is found anywhere).
 
 It saves all of that in `%USERPROFILE%\.wow-lorebook\config.toml`, then shows a menu. Double-click
 `Lorebook.bat` any time later and press Enter to start:
@@ -97,17 +105,17 @@ It saves all of that in `%USERPROFILE%\.wow-lorebook\config.toml`, then shows a 
 |---|---|
 | Start the narrator | Starts llama-server in the background (no extra window), waits until the model has loaded, then starts the companion. Leaving the launcher stops llama-server. |
 | Check everything | Python and packages, the settings file, the database, the llama-server files, the monitors, and a test reply from the text and vision models. Each problem comes with the fix. |
-| Test the strip | Counts down while you switch to the game, reads the strip the way the companion does, and saves an enlarged picture of the corner. If it can't decode, it says why, for example colours lightened by in-game Gamma, Brightness or Contrast. Then it can show the strip live. |
+| Test the signal | Counts down while you switch to the game, reads the compass or strip the way the companion does, and saves a picture: the signal enlarged when it decodes, the monitor when it doesn't, with what's wrong. Then it can show the signal live. |
 | Try a demo narration | Narrates Lakeshire with no game, to check the model and the overlay. |
 | Run setup again | Change any answer; the old settings are kept as `config.toml.bak`. |
 | Show settings and log folder | Every setting, marked where `config.toml` sets it. |
-| Make a debug report (zip) | The checks, your settings, the recent logs and strip pictures in one zip, to share when something's wrong. |
+| Make a debug report (zip) | The checks, your settings, the recent logs and signal pictures in one zip, to share when something's wrong. |
 | Stop a llama-server left running | For one left behind after the launcher window was closed. |
 
 `Lorebook.bat start`, `check`, `strip`, `demo`, `setup` and `stop` do one item straight away, so a
 desktop shortcut to `Lorebook.bat start` starts the narrator in one click. Logs go to
 `%USERPROFILE%\.wow-lorebook\logs\` (`llama-server.log`, `companion.log`; the last three runs of
-each are kept), with the check reports and strip pictures.
+each are kept), with the check reports and signal pictures.
 
 The same diagnostics run from a terminal with `python -m lorebook.doctor` (`--strip`, `--strip-only`,
 `--model`, `--config-dump`, `--bundle`).
@@ -147,15 +155,17 @@ seconds. Then point `db_path` at `data/lorebook-local.sqlite` (or leave out `--o
 `data/local/tidbits.json` first (git ignores that folder). That text is Blizzard's: keep a local build to yourself and don't
 publish it. See [`docs/tidbits.md`](docs/tidbits.md).
 
-Check that the strip decodes before anything else:
+Check that the signal decodes before anything else:
 
 ```
-python -m lorebook.bridge --corner topleft
+python -m lorebook.bridge --info
 ```
 
-You should see a line of map, position, subzone and quest data that changes as you move, and
-`>>> TRIGGER LOCATION` when you type `/lore loc`. If it says it's waiting for the strip, check the
-corner (`/lore corner` in game, `--corner` here) and the colour settings above, or try `/lore cell 3`.
+You should see where it found the compass, the four greys as read and a margin (1.0 is perfect; it
+reads down to about 0.3), then a line of map, position, subzone and quest data, and
+`>>> TRIGGER LOCATION` when you type `/lore loc`. `--save signal.png` saves what the reader sees.
+If it says the signal isn't found, check that the compass shows (`/lore show`), the monitor
+(`--monitor`) and the colour filters above, or try `/lore cell 3`.
 
 ### 4. Set up the local models (by hand)
 
@@ -269,7 +279,7 @@ dismiss, `Ctrl+Alt+Q` quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 |---|---|---|
 | `db_path` | `data/lorebook.sqlite` in this repo | Lore database |
 | `bio_path` | `~/.wow-lorebook/bio.md` | Character bio |
-| `corner`, `monitor`, `poll_hz` | `topleft`, `1`, `10` | Where and how often to read the strip |
+| `corner`, `monitor`, `poll_hz` | `topleft`, `1`, `10` | Where to look first, which monitor, how often to read |
 | `[text]`, `[vision]` | `url`, `model`, `max_tokens` (100), `temperature` (0.7), `timeout` | llama-server endpoints |
 | `narrative_seconds` | `30` | How long a finished narration stays up when unlocked; 0 = until dismissed |
 | `history_size` | `10` | Narrations kept in the journal |

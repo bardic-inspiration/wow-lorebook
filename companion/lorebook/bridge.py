@@ -1,6 +1,8 @@
-"""Phase 1 console tool: read the strip live and print decoded game state.
+"""Console debug tool: read the addon's signal live and print decoded game state.
 
-    python -m lorebook.bridge --corner topleft
+    python -m lorebook.bridge            # finds the compass or strip anywhere on monitor 1
+    python -m lorebook.bridge --info     # also where it is, the greys as read, and the colour margin
+    python -m lorebook.bridge --save signal.png   # save what the reader sees, once found
 """
 from __future__ import annotations
 
@@ -21,7 +23,9 @@ def describe(state: GameState) -> str:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--corner", default="topleft")
+    ap.add_argument("--corner", default="topleft", help="where to look first (it searches the monitor anyway)")
+    ap.add_argument("--info", action="store_true", help="print signal diagnostics when they change")
+    ap.add_argument("--save", metavar="PNG", help="save the reader's view of the signal once, then carry on")
     ap.add_argument("--monitor", type=int, default=1)
     ap.add_argument("--hz", type=float, default=10.0)
     args = ap.parse_args(argv)
@@ -35,9 +39,11 @@ def main(argv: list[str] | None = None) -> None:
         print(exc)
         return
     reader = ScreenReader(args.corner, args.monitor)
-    print(f"Reading {args.corner} of monitor {args.monitor} at {args.hz} Hz. Ctrl+C to stop.")
+    print(f"Looking for the signal on monitor {args.monitor} at {args.hz} Hz. Ctrl+C to stop.")
     last: GameState | None = None
     last_err = None
+    last_info = None
+    saved = False
     while True:
         state = reader.read()
         if state is None:
@@ -46,6 +52,18 @@ def main(argv: list[str] | None = None) -> None:
                 last_err = reader.last_error
         else:
             last_err = None
+            info = reader.info
+            if args.info and info is not None:
+                key = (info.layout, info.cell, info.x, info.y, info.levels, round(info.margin, 1))
+                if key != last_info:
+                    print(f"[signal] {info.describe()}")
+                    last_info = key
+            if args.save and not saved:
+                from PIL import Image
+
+                Image.fromarray(reader.snapshot()).save(args.save)
+                print(f"[signal] saved the reader's view to {args.save}")
+                saved = True
             if last is not None and not state.same_trigger(last) and state.mode != Mode.IDLE:
                 print(f">>> TRIGGER {state.mode.name}")
             if state != last:

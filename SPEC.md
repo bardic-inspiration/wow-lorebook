@@ -10,8 +10,8 @@ here lives in git (`git log -- SPEC.md`). How to install and use it is in
 ## Purpose & non-goals
 
 A lore narrator for **World of Warcraft: Forever**, for one player on their
-own PC. A small addon broadcasts the player's game state as a strip of
-coloured pixels in a screen corner. A Python companion reads the strip, looks
+own PC. A small addon broadcasts the player's game state as coloured pixels, drawn
+as a small compass on screen. A Python companion reads them, looks
 up lore, quests and NPCs in a local SQLite database, asks a local llama.cpp
 model, and streams the answer into a dark, tooltip-style panel drawn over the game.
 Everything runs locally; nothing goes to an online model.
@@ -30,7 +30,9 @@ Everything runs locally; nothing goes to an online model.
 
 | Term | Meaning |
 |---|---|
-| Strip | The row of 29 solid colour cells the addon draws in a screen corner. Carries one frame. |
+| Signal | The 123 solid colour cells the addon draws to carry one frame: a compass (default) or a strip in a screen corner. |
+| Compass | The signal drawn as a round bezel at the top of the screen, its cells set as gems, with a needle that follows the player's facing. |
+| Strip | The signal drawn as one row of cells in a screen corner; the fallback style. |
 | Frame | 87 bytes of game state plus a checksum. Layout in [`docs/spec/protocol.md`](docs/spec/protocol.md). |
 | Mode | What the player asked for: Location, NPC chat or Inspect. |
 | Trigger | A change in the frame's (counter, mode) pair. One trigger, one narration. |
@@ -46,7 +48,7 @@ Everything runs locally; nothing goes to an online model.
 WoW Forever client                       Player's PC
 ┌──────────────────────┐   screen    ┌──────────────────────────────────────┐
 │ addon/WoWLorebook     │  pixels    │ companion/lorebook                    │
-│  Core.lua  events,    │ ─────────▶ │  capture.py  read + decode the strip  │
+│  Core.lua  events,    │ ─────────▶ │  capture.py  find + decode the signal │
 │            slash cmds │            │  app.py      trigger → mode → worker  │
 │  Protocol.lua encoder │            │  context.py  pick facts → template    │
 └──────────────────────┘            │  facts.py    fact cards               │
@@ -59,11 +61,17 @@ data/lorebook.sqlite  ◀── db.py ──── │  ui/         overlays, qu
 
 - Loads on Forever (interface 16001) and Classic Era (11508), feature-detecting
   each API (see D-1).
-- Redraws the strip on state changes: map, position, subzone, target, quest
-  log, cursor at trigger time. The strip frame has no parent, so it ignores UI
-  scale and stays visible with the UI hidden.
+- Draws the signal as a compass at the top centre (movable) or as a strip in
+  a corner. It redraws on triggers, subzone changes, entering the world,
+  display changes and slash commands, plus a 30-second heartbeat; `/lore live`
+  redraws twice a second instead (see D-39). Cursor and position are read at
+  trigger time. The frame has no parent, so it ignores UI scale and stays
+  visible with the UI hidden.
 - Slash commands: `/lore inspect | loc | npc` trigger a mode; `/lore show |
-  hide | corner <c> | cell 1-4 | auto | status` manage the strip.
+  hide | style compass|strip | move | reset | corner <c> | cell 1-4 | auto |
+  live | status` manage the signal (`move` drags the compass; `corner` places
+  the strip; the compass takes cell 2-4). `status` also shows the game's
+  Gamma, Brightness and Contrast, for diagnosis only.
 - Entering a new subzone fires Location on its own, at most once every 90
   seconds; asking again in the same subzone always fires (see D-8).
 - A unit whose identity is a secret value sends NPC ID 0 and the
@@ -71,14 +79,18 @@ data/lorebook.sqlite  ◀── db.py ──── │  ui/         overlays, qu
 
 ### Protocol
 
-87 bytes, sync header, version nibble and CRC-16. A frame that fails the
-checksum is rejected, never half-read. Full layout:
+87 bytes, sync header, version nibble and CRC-16, drawn with four colour
+levels per channel and calibration greys, so the game's video settings don't
+matter (see D-38). A frame that fails the checksum is rejected, never
+half-read. Full layout:
 [`docs/spec/protocol.md`](docs/spec/protocol.md).
 
 ### Companion
 
-- **Reader** polls the configured corner (default 10 Hz) with `mss`, detects
-  the cell size from the sync header, and decodes frames.
+- **Reader** looks for the signal in the configured corner, then on the whole
+  monitor, and then reads only a small box around it with `mss` (default
+  10 Hz), searching again when it is lost or moved. It calibrates from the
+  signal's own greys and decodes frames.
 - **Trigger detector** fires when (counter, mode) changes, ignoring the first
   frame after start.
 - **Context builder** resolves the place (uiMapID, instance, subzone hash,
@@ -146,7 +158,7 @@ checksum is rejected, never half-read. Full layout:
 - **Launcher** (`Lorebook.bat`, which runs `python -m lorebook.wizard`; see D-37): makes the
   companion's venv and installs it on first run, then a guided setup and a menu. Setup finds the
   database, `llama-server`, a `.gguf` model and its `mmproj` (searching only PATH, the download caches
-  and a few named folders, never a whole drive), the monitor and the strip corner, and writes them to
+  and a few named folders, never a whole drive), the monitor and the strip corner (where the reader looks first), and writes them to
   the config (`[server]` holds how to start `llama-server`). Start runs `llama-server` in the
   background with no window, waits for `/health`, then runs the companion in the launcher's window;
   leaving the launcher stops the server it started. When the server fails, the launcher reads its log
@@ -155,10 +167,10 @@ checksum is rejected, never half-read. Full layout:
 - **Diagnostics** (`python -m lorebook.doctor`, and the launcher's menu): each check reports OK, a
   warning or a failure with its fix: Python and packages, the config (unknown keys too), the
   database, the server files, the monitors, a timed test reply from the text model and an image
-  reply from the vision model (thinking is a failure), and the strip. The strip check reads through
-  the companion's own reader (`ScreenReader`), saves an enlarged picture of the corner, and when it
-  can't decode, compares the corner with the header colour to say whether the strip is missing,
-  lighter, darker or colour-shifted. It also prints every setting marked where the config sets it,
+  reply from the vision model (thinking is a failure), and the signal. The signal check reads
+  through the companion's own reader (`ScreenReader`); when it decodes it reports where the signal
+  is, its greys as read and its margin, and saves an enlarged picture of it; when it can't, it saves
+  the monitor at half size and says whether the signal is missing or there but failing its checksum. It also prints every setting marked where the config sets it,
   and zips the report, config, logs and pictures for debugging.
 - A `monitor` that doesn't exist stops the companion and the bridge with a message naming the
   monitors there are, instead of crashing.
@@ -243,8 +255,13 @@ checksum is rejected, never half-read. Full layout:
 
 ## Open questions
 
-- Has the strip been read correctly on a real Windows display (scaling, HDR
-  off, Windowed Fullscreen)? Not yet checked in game.
+- Does the compass read correctly in game on a real Windows display, with
+  the game's video settings away from their defaults? The old strip was read
+  at 2560x1440 in Windowed (Fullscreen) once Gamma, Brightness and Contrast
+  were reset; the compass is not yet checked in game.
+- Keep the compass, go back to the strip, or try the top-centre bar
+  ([`docs/mockups/signal-options.png`](docs/mockups/signal-options.png))?
+  Reif to choose after trying it (see D-39).
 - Do the Qt overlays stay on top and click-through over the game on Windows,
   and do the `pynput` hotkeys work while the game has focus?
 - Do the synthetic city district names match `GetSubZoneText()` in game, and

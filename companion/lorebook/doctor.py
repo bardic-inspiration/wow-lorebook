@@ -1,13 +1,13 @@
 """Diagnostics: check every part of the setup and say in plain words what's wrong and how to fix it.
 
-    python -m lorebook.doctor                 # all checks except the strip
-    python -m lorebook.doctor --strip         # also read the strip (have the game in front)
-    python -m lorebook.doctor --strip-only    # just the strip, with a saved picture of the corner
+    python -m lorebook.doctor                 # all checks except the signal
+    python -m lorebook.doctor --strip         # also read the compass or strip (game in front)
+    python -m lorebook.doctor --strip-only    # just the signal, with a saved picture
     python -m lorebook.doctor --model         # just the model servers
     python -m lorebook.doctor --config-dump   # every setting, and whether it came from config.toml
     python -m lorebook.doctor --bundle        # all checks, then a zip of logs and pictures to share
 
-The launcher (`python -m lorebook.wizard`) runs these from its menu. Reports, strip pictures and
+The launcher (`python -m lorebook.wizard`) runs these from its menu. Reports, signal pictures and
 the zip go to ~/.wow-lorebook/logs/."""
 from __future__ import annotations
 
@@ -216,62 +216,45 @@ def check_monitors(cfg: cfgmod.Config) -> Check:
     return Check("Monitors", OK, f"reading monitor {cfg.monitor}, {cfg.corner} corner (monitors {names})")
 
 
-def colour_hint(img: np.ndarray, tol: int = 3) -> tuple[tuple[int, int, int] | None, int, str]:
-    """(closest pixel to the strip's header colour, how far off it is, a plain-words hint)."""
-    from . import protocol
+def signal_hint(img: np.ndarray) -> str:
+    """Plain words on why the signal in a screenshot didn't decode ("" when it decodes).
 
-    header = getattr(protocol, "HEADER_RGB", None)
-    if header is None or img.size == 0:
-        return None, -1, ""
-    ref = np.array(header, dtype=np.int16)
-    diff = np.abs(img[..., :3].astype(np.int16) - ref).max(axis=-1)
-    y, x = np.unravel_index(np.argmin(diff), diff.shape)
-    px = tuple(int(v) for v in img[y, x, :3])
-    off = int(diff[y, x])
-    if off <= tol:
-        return px, off, "The strip's first cell is there with its exact colour."
-    if off > 60:
-        return px, off, ("Nothing like the strip's colours is in that corner. Is the game in front, in Windowed "
-                         "(Fullscreen), with the addon on (/lore show)? Is the corner right (/lore corner) and "
-                         "the monitor the game is on?")
-    lighter = sum(px) > sum(header) and all(p >= h - 4 for p, h in zip(px, header))
-    darker = sum(px) < sum(header) and all(p <= h + 4 for p, h in zip(px, header))
-    if lighter:
-        hint = ("The strip is there but lighter than the addon drew it. In-game Gamma, Brightness or Contrast "
-                "(System > Graphics) not at their defaults, or Windows HDR, lightens it.")
-    elif darker:
-        hint = ("The strip is there but darker than the addon drew it. Check in-game Gamma, Brightness and "
-                "Contrast, and Windows colour profiles.")
-    else:
-        hint = ("The strip is there but its colours are shifted. Night light, colour filters or the graphics "
-                "driver's vibrance or colour settings change it.")
-    return px, off, f"{hint} Header drawn as {tuple(header)}, seen as {px}, off by {off}."
+    The reader calibrates from the signal's own greys, so in-game Gamma, Brightness and Contrast
+    don't matter (D-38); what's left is the signal not being on screen, or colours squashed so far
+    that its four grey levels run together."""
+    from .capture import locate_strip, read_symbols
+    from .protocol import FrameError, decode
+
+    loc = locate_strip(img)
+    if loc is None:
+        return ("Nothing like the compass or the strip is on this monitor. Is the game in front, in Windowed "
+                "(Fullscreen), with the addon on (/lore show), and is this the monitor the game is on? If the "
+                "picture shows the compass but it still isn't found, something squashes its colours (Windows HDR, "
+                "Night light, colour filters, the driver's vibrance) or scales it; try /lore cell 3.")
+    try:
+        frame, info = read_symbols(img, loc)
+        decode(frame)
+    except FrameError as exc:
+        return (f"The {loc.layout} is there (at {loc.x},{loc.y}, cell {loc.cell}) but its frame doesn't check out "
+                f"({exc}). Something changes some of its pixels: display scaling, a sharpening or colour filter, "
+                "or another window over it.")
+    return ""
 
 
-def grab_corner(corner: str, monitor: int, width: int = 240, height: int = 40) -> np.ndarray:
-    """An RGB picture of the screen corner, wider than the strip so its surroundings show."""
-    import mss
-
-    mon = screens.check_monitor(monitor)
-    left = mon["left"] + (0 if "left" in corner else mon["width"] - width)
-    top = mon["top"] + (0 if corner.startswith("top") else mon["height"] - height)
-    with mss.mss() as sct:
-        shot = sct.grab({"left": left, "top": top, "width": width, "height": height})
-    return np.asarray(shot)[..., [2, 1, 0]].copy()
-
-
-def save_picture(img: np.ndarray, out_dir: Path, scale: int = 8) -> Path:
+def save_picture(img: np.ndarray, out_dir: Path, scale: int = 8, name: str = "signal") -> Path:
+    """Save an RGB picture, enlarged (scale > 1) or shrunk (scale < 1), with nearest-neighbour pixels."""
     from PIL import Image
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"strip-{stamp()}.png"
+    path = out_dir / f"{name}-{stamp()}.png"
     im = Image.fromarray(img.astype(np.uint8), "RGB")
-    im.resize((im.width * scale, im.height * scale), Image.NEAREST).save(path)
+    size = (max(1, round(im.width * scale)), max(1, round(im.height * scale)))
+    im.resize(size, Image.NEAREST).save(path)
     return path
 
 
 def read_strip(corner: str, monitor: int, tries: int = 10, interval: float = 0.1):
-    """(state, error) from the companion's own reader, trying for about a second."""
+    """(state, error, reader) from the companion's own reader, trying for about a second."""
     from .capture import ScreenReader
 
     reader = ScreenReader(corner, monitor)
@@ -279,31 +262,33 @@ def read_strip(corner: str, monitor: int, tries: int = 10, interval: float = 0.1
     for _ in range(tries):
         state = reader.read()
         if state is not None:
-            return state, None
+            return state, None, reader
         error = getattr(reader, "last_error", None)
         time.sleep(interval)
-    return None, error or "no frame"
+    return None, error or "no frame", reader
 
 
 def check_strip(cfg: cfgmod.Config, out_dir: Path | None = None) -> Check:
-    """Read the strip the way the companion does; save a picture of the corner either way."""
+    """Read the signal the way the companion does and save a picture either way: the signal
+    enlarged when it decodes, the whole monitor at half size when it doesn't."""
     from .bridge import describe
 
     out_dir = out_dir or logs.logs_dir()
     try:
         screens.check_monitor(cfg.monitor)
-        img = grab_corner(cfg.corner, cfg.monitor)
+        state, error, reader = read_strip(cfg.corner, cfg.monitor)
     except screens.MonitorError as exc:
-        return Check("Strip", FAIL, str(exc), "Run setup and pick the monitor the game is on.")
+        return Check("Signal", FAIL, str(exc), "Run setup and pick the monitor the game is on.")
     except Exception as exc:  # noqa: BLE001 - no display
-        return Check("Strip", FAIL, f"can't take a screenshot here: {exc}")
-    picture = save_picture(img, out_dir)
-    state, error = read_strip(cfg.corner, cfg.monitor)
+        return Check("Signal", FAIL, f"can't take a screenshot here: {exc}")
     if state is not None:
-        return Check("Strip", OK, f"decoded: {describe(state)}. Picture: {picture}")
-    _, _, hint = colour_hint(img)
-    return Check("Strip", FAIL, f"not decoded ({error}). Picture: {picture}",
-                 hint or "Look at the saved picture to see what is in the corner.")
+        picture = save_picture(reader.snapshot(), out_dir)
+        info = f" {reader.info.describe()}." if reader.info else ""
+        return Check("Signal", OK, f"decoded: {describe(state)}.{info} Picture: {picture}")
+    shot = reader.screenshot()
+    picture = save_picture(shot, out_dir, scale=0.5, name="screen")
+    return Check("Signal", FAIL, f"not decoded ({error}). Picture of the monitor: {picture}",
+                 signal_hint(shot) or "Look at the saved picture to see what is on screen.")
 
 
 # ---- reports -------------------------------------------------------------------------------
@@ -365,7 +350,7 @@ def save_report(text: str, out_dir: Path | None = None) -> Path:
 
 
 def make_bundle(report: str, cfg_path: Path, out_dir: Path | None = None) -> Path:
-    """A zip with this report, the settings, the recent logs and strip pictures, for debugging."""
+    """A zip with this report, the settings, the recent logs and signal pictures, for debugging."""
     out_dir = out_dir or logs.logs_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"report-{stamp()}.zip"
@@ -375,16 +360,17 @@ def make_bundle(report: str, cfg_path: Path, out_dir: Path | None = None) -> Pat
             z.write(cfg_path, "config.toml")
         for f in sorted(out_dir.glob("*.log")):
             z.write(f, f"logs/{f.name}")
-        for f in sorted(out_dir.glob("strip-*.png"))[-3:]:
-            z.write(f, f"pictures/{f.name}")
+        for pattern in ("strip-*.png", "signal-*.png", "screen-*.png"):
+            for f in sorted(out_dir.glob(pattern))[-3:]:
+                z.write(f, f"pictures/{f.name}")
     return path
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", help="path to config.toml (default ~/.wow-lorebook/config.toml)")
-    ap.add_argument("--strip", action="store_true", help="also read the strip")
-    ap.add_argument("--strip-only", action="store_true", help="only read the strip, and save a picture")
+    ap.add_argument("--strip", action="store_true", help="also read the compass or strip")
+    ap.add_argument("--strip-only", action="store_true", help="only read the signal, and save a picture")
     ap.add_argument("--model", action="store_true", help="only check the model servers")
     ap.add_argument("--config-dump", action="store_true", help="print every setting and where it came from")
     ap.add_argument("--bundle", action="store_true", help="also zip the report, settings, logs and pictures")

@@ -9,7 +9,8 @@ import pytest
 from lorebook import config as cfgmod
 from lorebook import doctor, llamaserver, logs, screens
 from lorebook.mockllm import MockLLM
-from lorebook.protocol import CELL_COUNT, HEADER_RGB, GameState, Mode, crc32, encode
+from lorebook.protocol import GameState, Mode, crc32, encode
+from lorebook.signal import layout, signal_colours
 from lorebook.wizard import Console, Wizard, clean_path
 
 POSIX = os.name != "nt"
@@ -152,25 +153,25 @@ def test_server_process_starts_and_explains_failure(tmp_path, home):
 
 # ---- diagnostics -------------------------------------------------------------------------
 
-def strip_image(rgb_shift: int = 0) -> np.ndarray:
+def signal_image(break_crc: bool = False) -> np.ndarray:
+    """A 640x200 screenshot with the compass drawn at (200, 4)."""
     state = GameState(counter=3, mode=Mode.LOCATION, ui_map_id=1433, player_x=0.3, player_y=0.6,
                       subzone_hash=crc32("Lakeshire"))
-    frame = encode(state)
-    cell = 2
-    img = np.full((96, 480, 3), 30, np.uint8)
-    for i in range(CELL_COUNT):
-        rgb = [min(255, v + rgb_shift) for v in frame[i * 3:i * 3 + 3]]
-        img[0:cell, i * cell:(i + 1) * cell] = rgb
+    frame = bytearray(encode(state))
+    if break_crc:
+        frame[-1] ^= 0xFF
+    img = np.full((200, 640, 3), 30, np.uint8)
+    lay = layout("compass", 2)
+    for (x, y), rgb in zip(lay.cells, signal_colours(bytes(frame), "compass")):
+        img[4 + y:6 + y, 200 + x:202 + x] = rgb
     return img
 
 
-def test_colour_hint_names_the_cause():
-    px, off, hint = doctor.colour_hint(strip_image())
-    assert off == 0 and px == HEADER_RGB
-    _, off, hint = doctor.colour_hint(strip_image(rgb_shift=25))
-    assert off == 25 and "lighter" in hint and "Gamma" in hint
-    _, off, hint = doctor.colour_hint(np.full((40, 200, 3), 20, np.uint8))
-    assert off > 60 and "/lore show" in hint
+def test_signal_hint_names_the_cause():
+    assert doctor.signal_hint(signal_image()) == ""
+    assert "doesn't check out" in doctor.signal_hint(signal_image(break_crc=True))
+    hint = doctor.signal_hint(np.full((40, 200, 3), 20, np.uint8))
+    assert "/lore show" in hint and "Gamma" not in hint
 
 
 def test_check_endpoint_against_stand_in_server():
