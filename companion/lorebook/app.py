@@ -593,7 +593,15 @@ def main(argv: list[str] | None = None) -> int:
         return app.exec()
 
     from .capture import ScreenReader
+    from .screens import MonitorError, check_monitor
 
+    try:
+        check_monitor(cfg.monitor)
+    except MonitorError as exc:
+        print(f"[lorebook] {exc}")
+        return 1
+    except Exception:  # noqa: BLE001 - monitors can't be listed; the reader reports its own error
+        pass
     detector = TriggerDetector(cfg.auto_location_cooldown)
     reader = ReaderThread(lambda: ScreenReader(cfg.corner, cfg.monitor), cfg.poll_hz, detector)
     reader.state.connect(ctl.on_state)
