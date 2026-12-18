@@ -27,7 +27,13 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
 
     from .capture import ScreenReader
+    from .screens import MonitorError, check_monitor
 
+    try:
+        check_monitor(args.monitor)
+    except MonitorError as exc:
+        print(exc)
+        return
     reader = ScreenReader(args.corner, args.monitor)
     print(f"Reading {args.corner} of monitor {args.monitor} at {args.hz} Hz. Ctrl+C to stop.")
     last: GameState | None = None

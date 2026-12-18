@@ -22,6 +22,23 @@ class Endpoint:
 
 
 @dataclass
+class Server:
+    """How the launcher (`python -m lorebook.wizard`) starts llama-server. The companion itself only
+    talks to the [text] and [vision] URLs; these keys are for starting the server for you."""
+    exe: str = ""  # path to llama-server(.exe); "" = start it yourself
+    model: str = ""  # the .gguf model file
+    mmproj: str = ""  # its vision projector .gguf; "" = no Inspect
+    port: int = 8080
+    ctx: int = 2048  # context size (-c); narration prompts are a few hundred tokens
+    gpu_layers: int = 99  # -ngl; lower it if the GPU runs out of memory
+    reasoning_off: bool = True  # pass --reasoning off (thinking models must not think; see D-25)
+    extra_args: str = ""  # anything else to pass, as you would type it
+
+
+SECTIONS = ("text", "vision", "server")
+
+
+@dataclass
 class Config:
     db_path: str = str(REPO / "data" / "lorebook.sqlite")
     bio_path: str = str(HOME / "bio.md")
@@ -57,10 +74,15 @@ class Config:
     location_radius: float = 6.0  # map-% radius for "nearby quest objectives"
     auto_location_cooldown: float = 90.0  # seconds between automatic Location narrations
     save_screenshots: bool = False
+    server: Server = field(default_factory=Server)
+
+
+def config_path(path: str | Path | None = None) -> Path:
+    return Path(path) if path else HOME / "config.toml"
 
 
 def load(path: str | Path | None = None) -> Config:
-    path = Path(path) if path else HOME / "config.toml"
+    path = config_path(path)
     cfg = Config()
     if not path.exists():
         return cfg
@@ -68,8 +90,8 @@ def load(path: str | Path | None = None) -> Config:
     for f in fields(Config):
         if f.name not in data:
             continue
-        if f.name in ("text", "vision"):
-            ep: Endpoint = getattr(cfg, f.name)
+        if f.name in SECTIONS:
+            ep = getattr(cfg, f.name)
             for k, v in data[f.name].items():
                 if hasattr(ep, k):
                     setattr(ep, k, type(getattr(ep, k))(v))
@@ -92,6 +114,16 @@ def dumps(cfg: Config) -> str:
     for k, v in data.items():
         if not isinstance(v, dict):
             lines.append(f"{k} = {_toml_value(v)}")
-    for section in ("text", "vision"):
+    for section in SECTIONS:
         lines += ["", f"[{section}]"] + [f"{k} = {_toml_value(v)}" for k, v in data[section].items()]
     return "\n".join(lines) + "\n"
+
+
+def save(cfg: Config, path: str | Path | None = None) -> Path:
+    """Write the whole config, keeping the previous file as config.toml.bak."""
+    path = config_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.with_name(path.name + ".bak").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    path.write_text(dumps(cfg), encoding="utf-8")
+    return path

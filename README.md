@@ -30,6 +30,7 @@ addon/tests/            Lua 5.1 tests against a mocked WoW API
 companion/lorebook/     Python companion (decoder, database, prompts, llama.cpp client, PyQt6 overlays)
 companion/tests/        pytest suite, including a Lua -> pixels -> Python round trip
 data/seed/              Short hand-written fallback lore (replaced by wiki pages where they exist)
+Lorebook.bat            Windows launcher: setup, start, checks and debug tools (lorebook.wizard)
 scripts/                check.sh, fetch_sources.sh, export_questie.lua, build_db.py
 ```
 
@@ -75,7 +76,45 @@ Other commands: `/lore show`, `/lore hide`, `/lore corner topleft|topright|botto
 `/lore cell 1-4` (cell size in physical pixels, default 2), `/lore auto` (toggle automatic Location),
 `/lore status`.
 
-### 2. Install the companion
+### 2. Set up and start with the launcher
+
+Double-click **`Lorebook.bat`** in this repo's folder. The first time, it makes the companion's Python
+environment and installs its packages (you need [Python 3.11 or newer](https://www.python.org/downloads/)
+with "Add python.exe to PATH" ticked), then walks you through setup:
+
+1. **Lore database:** finds `data/lorebook.sqlite`, or tells you where to get it.
+2. **llama-server:** finds `llama-server.exe` (on PATH, in llama.cpp's and Hugging Face's download
+   folders, and in folders such as `dev`, `llama.cpp`, `models` or `AI` in your user folder or at the top
+   of a drive), or you paste its path or browse for it. Or skip it and start llama-server yourself.
+3. **Model:** lists the `.gguf` models it finds, Gemma 4 E4B first, and pairs the model with its
+   vision projector (`mmproj`). GPU layers, context size and port can be changed here too.
+4. **Screen:** picks the monitor the game is on (on its own when there's one) and the strip's corner.
+
+It saves all of that in `%USERPROFILE%\.wow-lorebook\config.toml`, then shows a menu. Double-click
+`Lorebook.bat` any time later and press Enter to start:
+
+| Menu item | What it does |
+|---|---|
+| Start the narrator | Starts llama-server in the background (no extra window), waits until the model has loaded, then starts the companion. Leaving the launcher stops llama-server. |
+| Check everything | Python and packages, the settings file, the database, the llama-server files, the monitors, and a test reply from the text and vision models. Each problem comes with the fix. |
+| Test the strip | Counts down while you switch to the game, reads the strip the way the companion does, and saves an enlarged picture of the corner. If it can't decode, it says why, for example colours lightened by in-game Gamma, Brightness or Contrast. Then it can show the strip live. |
+| Try a demo narration | Narrates Lakeshire with no game, to check the model and the overlay. |
+| Run setup again | Change any answer; the old settings are kept as `config.toml.bak`. |
+| Show settings and log folder | Every setting, marked where `config.toml` sets it. |
+| Make a debug report (zip) | The checks, your settings, the recent logs and strip pictures in one zip, to share when something's wrong. |
+| Stop a llama-server left running | For one left behind after the launcher window was closed. |
+
+`Lorebook.bat start`, `check`, `strip`, `demo`, `setup` and `stop` do one item straight away, so a
+desktop shortcut to `Lorebook.bat start` starts the narrator in one click. Logs go to
+`%USERPROFILE%\.wow-lorebook\logs\` (`llama-server.log`, `companion.log`; the last three runs of
+each are kept), with the check reports and strip pictures.
+
+The same diagnostics run from a terminal with `python -m lorebook.doctor` (`--strip`, `--strip-only`,
+`--model`, `--config-dump`, `--bundle`).
+
+The rest of this section is the same setup by hand, and what each part does.
+
+### 3. Install the companion (by hand)
 
 Python 3.11 or newer, on the PC that runs the game.
 
@@ -118,7 +157,7 @@ You should see a line of map, position, subzone and quest data that changes as y
 `>>> TRIGGER LOCATION` when you type `/lore loc`. If it says it's waiting for the strip, check the
 corner (`/lore corner` in game, `--corner` here) and the colour settings above, or try `/lore cell 3`.
 
-### 3. Set up the local models
+### 4. Set up the local models (by hand)
 
 The companion talks to llama.cpp's `llama-server` through its OpenAI-compatible API. By default it
 expects one server on port 8080 that answers both text and vision.
@@ -195,7 +234,9 @@ To see the overlays before any model is set up, start the stand-in server in a s
 The demo keeps running after the narration fades, with the tray and hotkeys, so you can open it
 again in the journal with `Ctrl+Alt+R`. Add `--once` to quit when it fades.
 
-### 4. Play
+### 5. Play
+
+Start it from the launcher, or by hand with:
 
 ```
 python -m lorebook.app
@@ -244,6 +285,7 @@ dismiss, `Ctrl+Alt+Q` quest log, `Ctrl+Alt+B` bio. Change them in `config.toml`.
 | `location_radius` | `6` | "Near you" distance, in percent of the zone map |
 | `auto_location_cooldown` | `90` | Seconds between automatic Location narrations |
 | `save_screenshots` | `false` | Keep Inspect crops in `~/.wow-lorebook/inspect/` |
+| `[server]` | `exe`, `model`, `mmproj`, `port` (8080), `ctx` (2048), `gpu_layers` (99), `reasoning_off` (true), `extra_args` | How the launcher starts llama-server; setup fills these in |
 | `hotkey_*` | see above | pynput hotkey strings |
 
 ## Rebuild the database

@@ -143,7 +143,27 @@ checksum is rejected, never half-read. Full layout:
   demo states to a running `llama-server` and reports time to first token,
   total time, tokens per second and reply length per mode, cold and, with
   `--warm`, with llama-server's prompt cache on (see D-18, D-24).
-- Settings live in `~/.wow-lorebook/config.toml` (`--write-config` creates it).
+- **Launcher** (`Lorebook.bat`, which runs `python -m lorebook.wizard`; see D-37): makes the
+  companion's venv and installs it on first run, then a guided setup and a menu. Setup finds the
+  database, `llama-server`, a `.gguf` model and its `mmproj` (searching only PATH, the download caches
+  and a few named folders, never a whole drive), the monitor and the strip corner, and writes them to
+  the config (`[server]` holds how to start `llama-server`). Start runs `llama-server` in the
+  background with no window, waits for `/health`, then runs the companion in the launcher's window;
+  leaving the launcher stops the server it started. When the server fails, the launcher reads its log
+  and says what went wrong and the fix (out of GPU memory, port taken, model or projector didn't load,
+  `--reasoning` unknown, no GPU). Output goes to `~/.wow-lorebook/logs/`, keeping the last 3 runs.
+- **Diagnostics** (`python -m lorebook.doctor`, and the launcher's menu): each check reports OK, a
+  warning or a failure with its fix: Python and packages, the config (unknown keys too), the
+  database, the server files, the monitors, a timed test reply from the text model and an image
+  reply from the vision model (thinking is a failure), and the strip. The strip check reads through
+  the companion's own reader (`ScreenReader`), saves an enlarged picture of the corner, and when it
+  can't decode, compares the corner with the header colour to say whether the strip is missing,
+  lighter, darker or colour-shifted. It also prints every setting marked where the config sets it,
+  and zips the report, config, logs and pictures for debugging.
+- A `monitor` that doesn't exist stops the companion and the bridge with a message naming the
+  monitors there are, instead of crashing.
+- Settings live in `~/.wow-lorebook/config.toml` (`--write-config` creates it; the launcher's setup
+  writes it too).
 
 ### Data
 

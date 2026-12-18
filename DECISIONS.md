@@ -17,6 +17,31 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-37 — A launcher with guided setup and diagnostics
+
+`2026-12-18` · direct to main · Accepted
+
+**Decision:** The companion gets a double-clickable `Lorebook.bat` that makes the venv, then runs
+`python -m lorebook.wizard`: a console setup that finds the database, `llama-server`, the model and
+its projector, the monitor and the corner and writes them to `config.toml` (a new `[server]`
+section), and a menu to start, check, test the strip, demo, show settings, zip a debug report and
+stop a leftover server. `llama-server` runs in the background with its output in a log, and its
+failures are explained from that log. Diagnostics live in `lorebook.doctor` and the strip probe
+reads through the companion's own reader. A missing monitor is now a message, not a crash.
+
+**Why:** Reif's first in-game test (2026-12-17) took many manual steps: cd'ing, activating the venv,
+finding the config, running `llama-server` in another window, looking up commands, a `--monitor 2`
+IndexError on one monitor, and a strip that failed because in-game Gamma, Brightness and Contrast
+lightened it, found only with a one-off probe script. He asked for one convenient, repeatable process
+and more debug tools.
+
+**Considered:** A Qt setup window (nicer, but more code and harder to test; the console also shows
+the companion's and the server's output in one place, and Qt is still used for the Browse dialog); a
+PowerShell script (Windows-only logic that the tests can't run); searching whole drives for models
+(slow, and it would look through folders the user didn't name). The strip's colour tolerance and a
+graphical replacement are another thread's work, so the diagnostics call the reader's public
+functions rather than its internals.
+
 ## D-36 — Coverage wave 6: battlegrounds and Forever-only zones
 
 `2026-12-17` · #14 · Accepted
