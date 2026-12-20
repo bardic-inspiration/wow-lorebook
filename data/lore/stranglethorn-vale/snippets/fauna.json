@@ -1,0 +1,344 @@
+{
+ "snippets": [
+  {
+   "id": "stv-fauna-list",
+   "about": "stv/fauna",
+   "facets": [
+    "ecology"
+   ],
+   "obscurity": 1,
+   "text": "Basilisks, crocolisks, gorillas, panthers, raptors, tigers, frenzies, sharks and crabs all hunt or hide in this jungle, with sea giants on its shores.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-big-cats-hunt",
+   "about": "stv/big-cats",
+   "also": [
+    "stv/nesingwary"
+   ],
+   "facets": [
+    "ecology",
+    "rumor"
+   ],
+   "obscurity": 1,
+   "text": "The vale's tigers and panthers are what drew the dwarf Hemet Nesingwary and his hunting party here.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Nesingwary%27s_Expedition"
+   ]
+  },
+  {
+   "id": "stv-tigers-book",
+   "about": "stv/tigers",
+   "also": [
+    "stv/nesingwary"
+   ],
+   "facets": [
+    "rumor",
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "Nesingwary's own account of his hunt records a male Stranglethorn tiger taken just before his party turned west toward the sea.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/The_Green_Hills_of_Stranglethorn"
+   ]
+  },
+  {
+   "id": "stv-bangalash-looks",
+   "about": "stv/bangalash",
+   "facets": [
+    "biology",
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "King Bangalash is so striking that hunters across Azeroth have wanted him as a companion rather than a trophy. Corner him and he calls panthers to his side.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/King_Bangalash"
+   ]
+  },
+  {
+   "id": "stv-bangalash-book",
+   "about": "stv/bangalash",
+   "also": [
+    "stv/nesingwary"
+   ],
+   "facets": [
+    "legend"
+   ],
+   "obscurity": 3,
+   "text": "Bangalash is the beast at the heart of The Green Hills of Stranglethorn, Nesingwary's book about this hunt. The old dwarf wants his head more than any other trophy in the jungle.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/King_Bangalash"
+   ]
+  },
+  {
+   "id": "stv-panthers-shadowmaw",
+   "about": "stv/panthers",
+   "facets": [
+    "biology",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "The Shadowmaw panthers can melt into stealth, which makes them hard to track. Listen for them; you will rarely see them first.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Shadowmaw_Panther"
+   ]
+  },
+  {
+   "id": "stv-bhag-thera-fang",
+   "about": "stv/bhag-thera",
+   "also": [
+    "stv/nesingwary-party"
+   ],
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "Sir S. J. Erlgadin of Nesingwary's party wants Bhag'thera's fang. The panther patrols the ground around the ogre mound.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bhag%27thera"
+   ]
+  },
+  {
+   "id": "stv-raptors-lethal",
+   "about": "stv/raptors",
+   "facets": [
+    "biology",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "Nesingwary's son put it plainly: raptors are lethal at eight months old, and very lethal after that.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Raptor"
+   ]
+  },
+  {
+   "id": "stv-raptors-trolls",
+   "about": "stv/raptors",
+   "also": [
+    "stv/gurubashi"
+   ],
+   "facets": [
+    "belief",
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "Trolls have hunted beside raptors since their race began; nobody is sure whether the trolls led them or followed them. The purebred royal raptors of Zul'Gurub are rarely seen any more, and a Gurubashi will fly into a rage at an outsider riding one.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Raptor"
+   ]
+  },
+  {
+   "id": "stv-tethis-terror",
+   "about": "stv/tethis",
+   "facets": [
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "Tethis is a single raptor with a reputation of its own: it terrorizes the land north of the Gurubashi Arena.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Tethis"
+   ]
+  },
+  {
+   "id": "stv-gorillas-hands",
+   "about": "stv/gorillas",
+   "facets": [
+    "biology"
+   ],
+   "obscurity": 2,
+   "text": "Young apes learn early to hang from branches by their feet, which leaves both hands free for throwing things at intruders.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gorilla"
+   ]
+  },
+  {
+   "id": "stv-gorillas-tsulkalu",
+   "about": "stv/gorillas",
+   "also": [
+    "stv/bloodscalp"
+   ],
+   "facets": [
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "The Bloodscalp trolls worship Tsul'Kalu, an earth spirit in the shape of a gorilla, who grants their shamans power over stone and soil.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gorilla",
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ]
+  },
+  {
+   "id": "stv-mukla-poobah",
+   "about": "stv/king-mukla",
+   "also": [
+    "stv/jaguero"
+   ],
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "King Mukla holds a tauren, Princess Poobah, captive on his island. How she ended up the prisoner of an ape is a story nobody tells the same way twice.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/King_Mukla",
+    "https://warcraft.wiki.gg/wiki/Jaguero_Isle"
+   ],
+   "source_kind": "derivative",
+   "basis": "The King Mukla and Jaguero Isle pages say he captured the tauren Princess Poobah; that the story is told differently is our framing, not a stated fact."
+  },
+  {
+   "id": "stv-mokk-white",
+   "about": "stv/mokk",
+   "also": [
+    "stv/fever",
+    "stv/unbagwa"
+   ],
+   "facets": [
+    "biology",
+    "legend"
+   ],
+   "obscurity": 2,
+   "text": "Mokk the Savage is a white gorilla, so elusive that a witch doctor has to call him up out of the Mistvale troops. His heart is the only known cure for Stranglethorn Fever.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Fever",
+    "https://warcraft.wiki.gg/wiki/Witch_Doctor_Unbagwa"
+   ]
+  },
+  {
+   "id": "stv-basilisks-crystals",
+   "about": "stv/basilisks",
+   "also": [
+    "stv/singing-crystals"
+   ],
+   "facets": [
+    "biology"
+   ],
+   "obscurity": 3,
+   "text": "Stranglethorn's basilisks eat the singing crystals of the hills. The crystals harden their hides and now grow out of them as spines, and give them the power to lull prey to sleep or turn it to stone.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Basilisk",
+    "https://warcraft.wiki.gg/wiki/Crystalvein_Mine"
+   ]
+  },
+  {
+   "id": "stv-basilisks-rpg-nests",
+   "about": "stv/basilisks",
+   "facets": [
+    "biology",
+    "legend"
+   ],
+   "obscurity": 3,
+   "text": "The old tales say basilisks first nested by the crystal beds and rubbed against them, until their young hatched with crystals growing from their skin.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Basilisk"
+   ],
+   "era": "rpg"
+  },
+  {
+   "id": "stv-basilisks-spines",
+   "about": "stv/basilisks",
+   "facets": [
+    "craft"
+   ],
+   "obscurity": 2,
+   "text": "Their crystal spines are worth taking: worked properly, they ward against frost and shadow magic.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Basilisk"
+   ]
+  },
+  {
+   "id": "stv-crocolisks-lake",
+   "about": "stv/crocolisks",
+   "also": [
+    "stv/lake-nazferiti"
+   ],
+   "facets": [
+    "ecology",
+    "hazard"
+   ],
+   "obscurity": 1,
+   "text": "Crocolisks share Lake Nazferiti with the frenzies, and line the Savage Coast in the north.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Lake_Nazferiti",
+    "https://warcraft.wiki.gg/wiki/Savage_Coast"
+   ]
+  },
+  {
+   "id": "stv-frenzies-naga",
+   "about": "stv/frenzies",
+   "also": [
+    "stv/naga"
+   ],
+   "facets": [
+    "biology",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "Frenzies turn up in Outland only where the naga are, which makes some think the naga carried them along from Azeroth's waters.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Frenzy"
+   ]
+  },
+  {
+   "id": "stv-sea-giants-smotts",
+   "about": "stv/sea-giants",
+   "also": [
+    "stv/smotts"
+   ],
+   "facets": [
+    "rumor",
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "Three sea giants sank Captain Smotts's ship and took his chest, his cutlass and his sash. He bought another ship to hunt them, and they sank that one too.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Captain_Hecklebury_Smotts"
+   ]
+  },
+  {
+   "id": "stv-sea-giants-snuff",
+   "about": "stv/sea-giants",
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "Gorlash, who wanders the Wild Shore, uses the captain's stolen sea chest as a snuff box.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gorlash"
+   ]
+  },
+  {
+   "id": "stv-murkgill-home",
+   "about": "stv/murkgill",
+   "also": [
+    "stv/kalai-ruins"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "The Murkgill tribe of murlocs keep the drowned Kal'ai Ruins as their home.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Murkgill_tribe"
+   ]
+  },
+  {
+   "id": "stv-saltscale-reef",
+   "about": "stv/saltscale",
+   "also": [
+    "stv/vile-reef",
+    "stv/giant-clam"
+   ],
+   "facets": [
+    "faction",
+    "ecology"
+   ],
+   "obscurity": 2,
+   "text": "The murlocs of the reef live among sunken troll ruins and the giant clams that dot the corals.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Vile_Reef"
+   ]
+  }
+ ]
+}

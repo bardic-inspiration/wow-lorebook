@@ -8,7 +8,7 @@ import pytest
 
 from lorebook.capture import (corner_region, crop_around, decode_image, locate_strip, read_symbols, REGION_H,
                               REGION_W)
-from lorebook.protocol import (FrameError, GameState, Mode, crc16, crc32, decode, encode)
+from lorebook.protocol import (FrameError, GameState, Mode, crc16, crc32, decode, encode, hover_hash)
 from lorebook.signal import layout, signal_colours
 
 REPO = Path(__file__).resolve().parents[2]
@@ -40,7 +40,7 @@ def region(img: np.ndarray, corner: str) -> np.ndarray:
 
 SAMPLE = GameState(counter=7, mode=Mode.NPC, ui_map_id=1433, instance_id=0, player_x=0.3124,
                    player_y=0.6541, subzone_hash=crc32("Lakeshire"), npc_id=344, cursor_x=0.5,
-                   cursor_y=0.25, quests=(20, 19, 97279, 16777215), flags=2)
+                   cursor_y=0.25, quests=(20, 19, 97279, 16777215), hover_hash=hover_hash("Kingsblood"), flags=2)
 
 
 def test_check_values():
@@ -54,6 +54,24 @@ def test_python_roundtrip():
     assert out.npc_id == 344 and out.mode is Mode.NPC and out.counter == 7
     assert abs(out.player_x - SAMPLE.player_x) < 2e-5
     assert out.in_combat and not out.in_instance
+
+
+def test_hover_hash_and_quest_slots():
+    assert hover_hash("Kingsblood") == crc32("Kingsblood") & 0xFFFFFF and hover_hash("") == 0
+    out = decode(encode(SAMPLE))
+    assert out.hover_hash == hover_hash("Kingsblood") and out.version == 2
+    many = decode(encode(GameState(quests=tuple(range(1, 25)))))
+    assert many.quests == tuple(range(1, 20))  # 19 slots in v2
+
+
+def test_version_1_frames_still_decode():
+    # An addon not yet updated sends v1: 20 quest slots and no hover hash.
+    body = bytearray(encode(GameState(quests=tuple(range(1, 20)), hover_hash=0)))
+    body[81:84] = (20).to_bytes(3, "big")  # v1's 20th quest slot
+    body[84] = (1 << 4) | (body[84] & 0x0F)
+    body[85:87] = crc16(bytes(body[:85])).to_bytes(2, "big")
+    out = decode(bytes(body))
+    assert out.version == 1 and out.quests == tuple(range(1, 21)) and out.hover_hash == 0
 
 
 def test_position_unavailable():
@@ -126,6 +144,8 @@ def test_lua_frames_decode(tmp_path):
     assert bfd.subzone_hash == crc32("Moonshrine Ruins")
     assert abs(bfd.cursor_x - 0.25) < 1e-4 and abs(bfd.cursor_y - 0.25) < 1e-4
     assert states["auto_loc"].subzone_hash == crc32("The Pool of Ask'ar")
+    hov = states["inspect_hover"]
+    assert hov.mode is Mode.INSPECT and hov.npc_id == 682 and hov.hover_hash == hover_hash("Stranglethorn Tiger")
     assert not states["auto_loc"].same_trigger(bfd)
 
 

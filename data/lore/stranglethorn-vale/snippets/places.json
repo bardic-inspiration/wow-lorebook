@@ -1,0 +1,914 @@
+{
+ "snippets": [
+  {
+   "id": "stv-booty-bay-cove",
+   "about": "stv/booty-bay",
+   "also": [
+    "stv/steamwheedle"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "Before it was Booty Bay, this was Blackwater Cove, a small human port. Jungle trolls overran it, and goblins of the Steamwheedle Cartel drove the trolls off and moved in, all before the First War.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Booty_Bay",
+    "https://warcraft.wiki.gg/wiki/Blackwater_Cartel"
+   ]
+  },
+  {
+   "id": "stv-booty-bay-cheap",
+   "about": "stv/booty-bay",
+   "facets": [
+    "faction",
+    "rumor"
+   ],
+   "obscurity": 1,
+   "text": "Life is cheap in Booty Bay and nobody trusts anybody. Rogues call it a paradise: every second drinker is selling information, and every third is buying it.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Booty_Bay"
+   ]
+  },
+  {
+   "id": "stv-booty-bay-journal",
+   "about": "stv/booty-bay",
+   "facets": [
+    "trade",
+    "naming"
+   ],
+   "obscurity": 3,
+   "text": "The port prints its own newspaper, the Booty Bay Journal.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Booty_Bay"
+   ]
+  },
+  {
+   "id": "stv-booty-bay-blackfinger",
+   "about": "stv/booty-bay",
+   "facets": [
+    "history",
+    "trade"
+   ],
+   "obscurity": 3,
+   "text": "A famous dwarven smith, Nori Blackfinger, once kept a shop here called Black Finger. Nobody seems to know what became of it after he was thought dead.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Booty_Bay"
+   ]
+  },
+  {
+   "id": "stv-booty-bay-tastyfish",
+   "about": "stv/booty-bay",
+   "also": [
+    "stv/revilgaz"
+   ],
+   "facets": [
+    "trade",
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "When the wars up north emptied the port, Baron Revilgaz tasted a goblin angler's catch, the so-called tastyfish, and dreamed up a fishing contest along the coast. The Stranglethorn Fishing Extravaganza has filled the docks every week since.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Blackwater_Cartel"
+   ]
+  },
+  {
+   "id": "stv-blackwater-cove-humans",
+   "about": "stv/blackwater-cove",
+   "facets": [
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "Stormwind founded a town here named Blackwater Cove before the First War. The trolls took it within a few years, and the goblins who took it from them renamed it Booty Bay.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Blackwater_Cartel"
+   ]
+  },
+  {
+   "id": "stv-shark-gate",
+   "about": "stv/shark-gate",
+   "facets": [
+    "history",
+    "naming"
+   ],
+   "obscurity": 1,
+   "text": "Anyone who comes to Booty Bay on foot walks in through the bleached jaws of a giant shark.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Booty_Bay"
+   ]
+  },
+  {
+   "id": "stv-protector-stones",
+   "about": "stv/protector-stones",
+   "also": [
+    "stv/zul-gurub"
+   ],
+   "facets": [
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "Look up at the buildings: some carry troll protector stones from Zul'Gurub. Even a goblin pirate town hedges its bets against the jungle's old powers.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zul%27Gurub"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Zul'Gurub page notes that Zul'Gurub Protector Stones hang on several buildings in Booty Bay; the hedging is our reading."
+  },
+  {
+   "id": "stv-arena-blood",
+   "about": "stv/gurubashi-arena",
+   "also": [
+    "stv/gurubashi-empire"
+   ],
+   "facets": [
+    "history",
+    "legend"
+   ],
+   "obscurity": 2,
+   "text": "The arena is a relic of the Gurubashi Empire. In the old days its fights were to the death, and they say the sand was mud with troll blood.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gurubashi_Arena"
+   ]
+  },
+  {
+   "id": "stv-arena-amulet",
+   "about": "stv/gurubashi-arena",
+   "facets": [
+    "legend",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "Old stories warn that whoever finds a blood-red amulet here at midnight will have their soul eaten by a demon before daybreak.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gurubashi_Arena"
+   ]
+  },
+  {
+   "id": "stv-arena-rite",
+   "about": "stv/gurubashi-arena",
+   "also": [
+    "stv/zandalar"
+   ],
+   "facets": [
+    "belief",
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "Once a generation the greatest trolls of the world gather here to fight for the glory of the loa, in a rite long presided over by the Zandalari king. To win is one of the highest honours a troll can earn.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gurubashi_Arena"
+   ]
+  },
+  {
+   "id": "stv-zg-feralas",
+   "about": "stv/zul-gurub",
+   "facets": [
+    "geography",
+    "ecology"
+   ],
+   "obscurity": 3,
+   "text": "Behind its walls, Zul'Gurub's trees and ground look less like the rest of Stranglethorn than like the forests of Feralas, across the sea.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zul%27Gurub"
+   ]
+  },
+  {
+   "id": "stv-zg-capital",
+   "about": "stv/zul-gurub",
+   "also": [
+    "stv/hakkar"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 1,
+   "text": "Zul'Gurub was the capital of the Gurubashi Empire for thousands of years. Now it is the seat of one tribe, and the blood god Hakkar's influence still hangs over it.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zul%27Gurub"
+   ]
+  },
+  {
+   "id": "stv-zg-priests",
+   "about": "stv/zul-gurub",
+   "also": [
+    "stv/hakkar"
+   ],
+   "facets": [
+    "belief",
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "The tribes sent high priests of the primal gods into the city to stop Hakkar: champions of the bat, the panther, the tiger, the spider and the snake. Every one of them fell under his sway and began feeding his power.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zul%27Gurub"
+   ]
+  },
+  {
+   "id": "stv-nesingwary-docks",
+   "about": "stv/nesingwary-camp",
+   "also": [
+    "stv/nesingwary"
+   ],
+   "facets": [
+    "history",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "Hemet Nesingwary chose this spot for its freshwater inlet. Old abandoned docks stood nearby when he arrived, and he never learned who had built them.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/The_Green_Hills_of_Stranglethorn"
+   ]
+  },
+  {
+   "id": "stv-nesingwary-before-portal",
+   "about": "stv/nesingwary-camp",
+   "also": [
+    "stv/nesingwary"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "Nesingwary's hunt here began in the years before the Dark Portal was opened again. Once Outland was open he left the camp to his son and went after bigger game in Nagrand.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Nesingwary%27s_Expedition"
+   ]
+  },
+  {
+   "id": "stv-kurzen-cages",
+   "about": "stv/kurzen-compound",
+   "also": [
+    "stv/panthers",
+    "stv/tigers"
+   ],
+   "facets": [
+    "faction",
+    "biology"
+   ],
+   "obscurity": 2,
+   "text": "Near the stables the expedition keeps panthers and tigers in cages, breaking them into war beasts to fight beside the men.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kurzen%27s_Compound"
+   ]
+  },
+  {
+   "id": "stv-kurzen-mill",
+   "about": "stv/kurzen-compound",
+   "facets": [
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "The compound has its own lumber mill. Stormwind sent these men to stay, not to visit.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kurzen%27s_Compound"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Kurzen's Compound page lists a lumber mill; that it shows the expedition meant to stay is our reading."
+  },
+  {
+   "id": "stv-stockpile-gear",
+   "about": "stv/stockpile",
+   "also": [
+    "stv/kurzen-expedition"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "The cave at the back of the compound is where the expedition's chiefs keep their war gear. It is the closest thing the camp has to a vault.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stockpile"
+   ]
+  },
+  {
+   "id": "stv-rebel-camp-mines",
+   "about": "stv/rebel-camp",
+   "also": [
+    "stv/krazek",
+    "stv/kurzen-expedition"
+   ],
+   "facets": [
+    "trade",
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "The rebels keep alive on supplies from Krazek in Booty Bay, land mines included, to hold off the colonel's men.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Rebel_Camp"
+   ]
+  },
+  {
+   "id": "stv-gromgol-stonard",
+   "about": "stv/gromgol",
+   "facets": [
+    "faction",
+    "geography"
+   ],
+   "obscurity": 1,
+   "text": "Grom'gol exists to keep the supply line open to Stonard in the Swamp of Sorrows. Its walls face trolls, naga and Alliance travellers from Booty Bay and Duskwood alike.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Grom%27gol_Base_Camp"
+   ]
+  },
+  {
+   "id": "stv-gromgol-raptor-fields",
+   "about": "stv/gromgol",
+   "also": [
+    "stv/raptors"
+   ],
+   "facets": [
+    "ecology",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "Just north of the fort lie the Savage Coast raptor fields.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Grom%27gol_Base_Camp"
+   ]
+  },
+  {
+   "id": "stv-zul-kunda-leaders",
+   "about": "stv/zul-kunda",
+   "also": [
+    "stv/bloodscalp"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "Zul'Kunda is the Bloodscalp heartland. Their chief, Gan'zulah, and their witch doctor, Nezzliok the Dire, both keep to these ruins.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Ruins_of_Zul%27Kunda"
+   ]
+  },
+  {
+   "id": "stv-zul-kunda-skirted",
+   "about": "stv/zul-kunda",
+   "also": [
+    "stv/nesingwary",
+    "stv/bloodscalp"
+   ],
+   "facets": [
+    "history",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "Nesingwary's party skirted these ruins on their way west to the sea. His servant feared the Bloodscalp; Nesingwary told him the trolls cared more about killing Skullsplitters than hunters.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/The_Green_Hills_of_Stranglethorn"
+   ]
+  },
+  {
+   "id": "stv-zul-mamwe-walls",
+   "about": "stv/zul-mamwe",
+   "also": [
+    "stv/skullsplitter"
+   ],
+   "facets": [
+    "geography",
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "Mountains wall Zul'Mamwe on every side but the north. It is the home of the Skullsplitters, the second great tribe of the vale.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Ruins_of_Zul%27Mamwe"
+   ]
+  },
+  {
+   "id": "stv-mound-lukou",
+   "about": "stv/mosh-ogg-mound",
+   "also": [
+    "stv/lukou-shrine"
+   ],
+   "facets": [
+    "history",
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "Long before the ogres came, this cave was a place of worship with a shrine to the loa Lukou. When the Darkspear left Stranglethorn they mostly stopped praying here, and ogres moved into the empty holy place.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Mosh%27Ogg_Ogre_Mound"
+   ]
+  },
+  {
+   "id": "stv-lukou-regeneration",
+   "about": "stv/lukou-shrine",
+   "facets": [
+    "belief",
+    "legend"
+   ],
+   "obscurity": 3,
+   "text": "Some trolls believe the loa Lukou gave their whole race the power to regrow from wounds. Her shrine here was called the regeneration altar, and she never cared for blood sacrifice.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Lukou"
+   ]
+  },
+  {
+   "id": "stv-vile-reef-ruins",
+   "about": "stv/vile-reef",
+   "also": [
+    "stv/saltscale"
+   ],
+   "facets": [
+    "geography",
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "The reef's colours hide sunken troll ruins, and the murlocs live in them now.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Vile_Reef"
+   ]
+  },
+  {
+   "id": "stv-vile-reef-wrecks",
+   "about": "stv/vile-reef",
+   "facets": [
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "Broken wreckage floats all along this coast. Ships don't always make it past the reef.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Vile_Reef"
+   ]
+  },
+  {
+   "id": "stv-kalai-sunk",
+   "about": "stv/kalai-ruins",
+   "also": [
+    "stv/murkgill"
+   ],
+   "facets": [
+    "history",
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "The Kal'ai Ruins have half slipped under the water. The Murkgill murlocs made them their home.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kal%27ai_Ruins"
+   ]
+  },
+  {
+   "id": "stv-crystalvein-closed",
+   "about": "stv/crystalvein-mine",
+   "also": [
+    "stv/venture-co",
+    "stv/basilisks"
+   ],
+   "facets": [
+    "trade",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "The Venture Company would love to work this mine, but the basilisks have made that impossible so far. They dig up the hills around it instead.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Crystalvein_Mine",
+    "https://warcraft.wiki.gg/wiki/Venture_Company"
+   ]
+  },
+  {
+   "id": "stv-crystalvein-statues",
+   "about": "stv/crystalvein-mine",
+   "also": [
+    "stv/basilisks"
+   ],
+   "facets": [
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "Outside the mine stand trolls and humans turned to crystal. Not all of them are statues anyone carved.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Crystalvein_Mine"
+   ]
+  },
+  {
+   "id": "stv-nazferiti-river",
+   "about": "stv/lake-nazferiti",
+   "facets": [
+    "geography"
+   ],
+   "obscurity": 3,
+   "text": "The river through Lake Nazferiti may be the longest in the southern Eastern Kingdoms. Its source is a waterfall in the Redridge Mountains, and some say its headwaters reach Deadwind Pass.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Lake_Nazferiti"
+   ]
+  },
+  {
+   "id": "stv-nazferiti-waters",
+   "about": "stv/lake-nazferiti",
+   "also": [
+    "stv/frenzies",
+    "stv/crocolisks"
+   ],
+   "facets": [
+    "ecology",
+    "hazard"
+   ],
+   "obscurity": 1,
+   "text": "Frenzies and crocolisks crowd the lake. Swimmers don't stay swimmers long.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Lake_Nazferiti"
+   ]
+  },
+  {
+   "id": "stv-venture-camp-logging",
+   "about": "stv/venture-camp",
+   "also": [
+    "stv/venture-co"
+   ],
+   "facets": [
+    "trade"
+   ],
+   "obscurity": 2,
+   "text": "Foreman Cozzle runs a logging operation here, cutting into the jungle for the Venture Company.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-venture-ops-platform",
+   "about": "stv/venture-ops",
+   "also": [
+    "stv/venture-co"
+   ],
+   "facets": [
+    "trade",
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "The operations center stands out on the lake, crowded with goblin mechanics and geologists working their way into the jungle.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Venture_Co._Operations_Center"
+   ]
+  },
+  {
+   "id": "stv-nekmani-only",
+   "about": "stv/nekmani",
+   "also": [
+    "stv/holy-spring"
+   ],
+   "facets": [
+    "geography",
+    "belief"
+   ],
+   "obscurity": 2,
+   "text": "Its Holy Spring is the only clean fresh water south of Duskwood.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Nek%27mani_Wellspring"
+   ]
+  },
+  {
+   "id": "stv-holy-spring-claims",
+   "about": "stv/holy-spring",
+   "also": [
+    "stv/naga"
+   ],
+   "facets": [
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "Scholars of every faith fight over this spring, because every race in Azeroth claims its water was made holy for them.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Nek%27mani_Wellspring"
+   ]
+  },
+  {
+   "id": "stv-mistvale-gorillas",
+   "about": "stv/mistvale",
+   "also": [
+    "stv/gorillas"
+   ],
+   "facets": [
+    "ecology"
+   ],
+   "obscurity": 1,
+   "text": "Mistvale is gorilla country. Hunters come for fangs, giblets and the rare old sinew of the great apes.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Mistvale_Valley"
+   ]
+  },
+  {
+   "id": "stv-spirit-den-hidden",
+   "about": "stv/spirit-den",
+   "also": [
+    "stv/unbagwa"
+   ],
+   "facets": [
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "The cave at the north end of the valley is easy to miss. The witch doctor who lives in it seems to prefer it that way.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Spirit_Den"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Spirit Den page calls it a hidden cave where Witch Doctor Unbagwa lives; his liking for it is our reading."
+  },
+  {
+   "id": "stv-jaguero-captive",
+   "about": "stv/jaguero",
+   "also": [
+    "stv/king-mukla"
+   ],
+   "facets": [
+    "rumor",
+    "ecology"
+   ],
+   "obscurity": 2,
+   "text": "Panthers and gorillas own Jaguero Isle. Its king is an enormous ape, King Mukla, who keeps a tauren princess captive here.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Jaguero_Isle"
+   ]
+  },
+  {
+   "id": "stv-janeiro-statue-unknown",
+   "about": "stv/janeiro-statue",
+   "facets": [
+    "history",
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "No one is sure which goblin the statue shows. It stands with arms spread over the harbour mouth, a beacon welcoming ships to Booty Bay.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Janeiro%27s_Point"
+   ]
+  },
+  {
+   "id": "stv-janeiro-giant",
+   "about": "stv/janeiros-point",
+   "also": [
+    "stv/sea-giants"
+   ],
+   "facets": [
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "The sea giant Mok'rash the Cleaver has made this little island his home.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Janeiro%27s_Point"
+   ]
+  },
+  {
+   "id": "stv-wild-shore-fleet",
+   "about": "stv/wild-shore",
+   "also": [
+    "stv/bloodsail"
+   ],
+   "facets": [
+    "faction",
+    "geography"
+   ],
+   "obscurity": 1,
+   "text": "Three Bloodsail frigates ride at anchor off this beach, close enough to Booty Bay to threaten it.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Wild_Shore",
+    "https://warcraft.wiki.gg/wiki/Bloodsail_Buccaneers"
+   ]
+  },
+  {
+   "id": "stv-wild-shore-southernmost",
+   "about": "stv/wild-shore",
+   "facets": [
+    "geography"
+   ],
+   "obscurity": 3,
+   "text": "This is the southernmost shore of the Eastern Kingdoms. Beyond it there is only the South Seas.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Wild_Shore"
+   ]
+  },
+  {
+   "id": "stv-crimson-veil-flagship",
+   "about": "stv/crimson-veil",
+   "also": [
+    "stv/firallon"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "The Crimson Veil is the Bloodsail flagship, the middle ship of the three, with Fleet Master Firallon and his parrot aboard.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/The_Crimson_Veil",
+    "https://warcraft.wiki.gg/wiki/Fleet_Master_Firallon"
+   ]
+  },
+  {
+   "id": "stv-riptide-ship",
+   "about": "stv/riptide",
+   "also": [
+    "stv/bloodsail"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "The Riptide is the westernmost of the three frigates, Captain Keelhaul's ship.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/The_Riptide"
+   ]
+  },
+  {
+   "id": "stv-damsels-luck-ship",
+   "about": "stv/damsels-luck",
+   "also": [
+    "stv/bloodsail"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "The Damsel's Luck lies easternmost of the three frigates, under Captain Stillwater.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/The_Damsel%27s_Luck"
+   ]
+  },
+  {
+   "id": "stv-aboraz-thralls",
+   "about": "stv/aboraz",
+   "also": [
+    "stv/zanzil"
+   ],
+   "facets": [
+    "faction",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "The witch doctor Zanzil the Outcast lives in these ruins. His drugged ghouls, naga and trolls wander them at his bidding.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Ruins_of_Aboraz"
+   ]
+  },
+  {
+   "id": "stv-jubuwal-debtors",
+   "about": "stv/jubuwal",
+   "also": [
+    "stv/zanzil"
+   ],
+   "facets": [
+    "rumor",
+    "faction"
+   ],
+   "obscurity": 3,
+   "text": "Among Zanzil's thralls here are men who owe money to the Booty Bay loan shark Sea Wolf MacKinley. Being drugged out of your wits does not cancel a debt in this jungle.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Ruins_of_Jubuwal"
+   ]
+  },
+  {
+   "id": "stv-yojamba-recruit",
+   "about": "stv/yojamba",
+   "also": [
+    "stv/zandalar",
+    "stv/hakkar"
+   ],
+   "facets": [
+    "faction",
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "The Zandalar tribe camp on these islets to recruit Alliance and Horde alike against Hakkar. They need outsiders because the tribes of the vale are too divided to help.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Yojamba_Isle",
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-savage-coast-shore",
+   "about": "stv/savage-coast",
+   "also": [
+    "stv/crocolisks",
+    "stv/basilisks"
+   ],
+   "facets": [
+    "ecology"
+   ],
+   "obscurity": 1,
+   "text": "Crocolisks crowd the Savage Coast, and even a few basilisks live along it, between the old troll settlements.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Savage_Coast"
+   ]
+  },
+  {
+   "id": "stv-crystal-shore-ridge",
+   "about": "stv/crystal-shore",
+   "facets": [
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "A steep ridge cuts this beach off from the jungle. Only a couple of paths get through, one of them to Mistvale Valley.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Crystal_Shore"
+   ]
+  },
+  {
+   "id": "stv-bloodsail-compound-scouts",
+   "about": "stv/bloodsail-compound",
+   "also": [
+    "stv/bloodsail"
+   ],
+   "facets": [
+    "faction",
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "The pirates built this camp along the road to Booty Bay while their ships gathered offshore. Booty Bay's people say it is a staging post for an attack on the port.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodsail_Buccaneers"
+   ]
+  },
+  {
+   "id": "stv-zuuldaia-crowded",
+   "about": "stv/zuuldaia",
+   "also": [
+    "stv/bloodscalp"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "Zuuldaia is crowded with Bloodscalp trolls, close by the coast in the north of the vale.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zuuldaia_Ruins"
+   ]
+  },
+  {
+   "id": "stv-tkashi-shamans",
+   "about": "stv/tkashi",
+   "also": [
+    "stv/bloodscalp"
+   ],
+   "facets": [
+    "belief",
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "A large band of Bloodscalp trolls lives in the Tkashi Ruins, a short walk south-west of Nesingwary's camp.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Tkashi_Ruins"
+   ]
+  },
+  {
+   "id": "stv-bal-lal-few",
+   "about": "stv/bal-lal",
+   "also": [
+    "stv/bloodscalp"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "Only a few Bloodscalp trolls still live in what's left of Bal'lal, on the shore of the Vile Reef.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bal%27lal_Ruins"
+   ]
+  },
+  {
+   "id": "stv-balia-mah-skullsplitters",
+   "about": "stv/balia-mah",
+   "also": [
+    "stv/skullsplitter"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "Balia'mah belongs to the Skullsplitters, on the far bank of the river from Grom'gol.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Balia%27mah_Ruins"
+   ]
+  },
+  {
+   "id": "stv-ziata-jai-skullsplitters",
+   "about": "stv/ziata-jai",
+   "also": [
+    "stv/skullsplitter",
+    "stv/bangalash"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "The Skullsplitters hold Ziata'jai too. Across the road, the great tiger King Bangalash keeps to a hilltop.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Ziata%27jai_Ruins",
+    "https://warcraft.wiki.gg/wiki/King_Bangalash"
+   ]
+  },
+  {
+   "id": "stv-mizjah-ambush",
+   "about": "stv/mizjah",
+   "also": [
+    "stv/mosh-ogg",
+    "stv/gromgol"
+   ],
+   "facets": [
+    "faction",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "The ogres here ambush the supply caravans on their way to Stonard.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Mizjah_Ruins"
+   ]
+  }
+ ]
+}

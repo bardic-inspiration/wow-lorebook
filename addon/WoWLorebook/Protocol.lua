@@ -1,4 +1,4 @@
--- WoW Lorebook: frame encoder (layout v1) and signal colours (format 2).
+-- WoW Lorebook: frame encoder (layout v2) and signal colours (format 2).
 -- Pure Lua 5.1 with no WoW API calls, so it runs in the game and in the offline tests.
 -- The byte layout is documented in docs/spec/protocol.md and mirrored by companion/lorebook/protocol.py.
 
@@ -8,9 +8,10 @@ ns = ns or {}
 local P = {}
 ns.Protocol = P
 
-P.VERSION = 1
+P.VERSION = 2
 P.FRAME_BYTES = 87
-P.MAX_QUESTS = 20
+P.MAX_QUESTS = 19
+P.HOVER_OFFSET = 81 -- 3 bytes: low 24 bits of the CRC-32 of the hovered name
 
 P.MODE_IDLE = 0
 P.MODE_INSPECT = 1
@@ -66,6 +67,12 @@ local function buildCrc32Table()
         end
         crc32Table[i] = c
     end
+end
+
+-- The hovered-name hash the frame carries: the low 24 bits of the CRC-32 (0 for no name).
+function P.hoverHash(name)
+    if type(name) ~= "string" or name == "" then return 0 end
+    return P.crc32(name) % 16777216
 end
 
 function P.crc32(s)
@@ -137,7 +144,7 @@ end
 -- state fields (all optional):
 --   counter, mode, uiMapID, instanceID, playerX, playerY (0..1 floats or nil),
 --   subzoneHash, npcId, cursorX, cursorY (0..1, y measured from the top),
---   quests (array of quest IDs), flags
+--   quests (array of quest IDs), hoverHash (24-bit), flags
 -- Returns an array of P.FRAME_BYTES integers (1-based).
 function P.packFrame(state)
     local b = {}
@@ -156,6 +163,7 @@ function P.packFrame(state)
     for i = 1, P.MAX_QUESTS do
         putUint(b, 24 + (i - 1) * 3, clampInt(quests[i], 16777215), 3)
     end
+    putUint(b, P.HOVER_OFFSET, clampInt(state.hoverHash, 16777215), 3)
     b[85] = P.VERSION * 16 + clampInt(state.flags, 15)
     putUint(b, 85, P.crc16(b, 85), 2)
     return b

@@ -1,4 +1,5 @@
-"""Companion tests: config, bio, llama.cpp client, prompt assembly, triggers and the Qt overlay."""
+"""Companion tests: config, bio, llama.cpp client, narrations from the library, the inspect query, triggers
+and the Qt overlay."""
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -13,12 +14,13 @@ import pytest
 
 from lorebook import bio as biomod
 from lorebook import config as cfgmod
-from lorebook.context import ContextBuilder, resolve_place
+from lorebook.context import Narrator, resolve_place
+from lorebook.library import Library, Query
 from lorebook.facts import sentences, tidy
 from lorebook.db import LoreDB
 from lorebook.llm import ChatClient, LLMError, image_part
 from lorebook.mockllm import MockLLM
-from lorebook.protocol import Flag, GameState, Mode, crc32
+from lorebook.protocol import Flag, GameState, Mode, crc32, hover_hash
 
 LAKESHIRE = GameState(counter=1, mode=Mode.LOCATION, ui_map_id=1433, player_x=0.60, player_y=0.50,
                       subzone_hash=crc32("Lakeshire"), quests=(20, 97279))
@@ -133,74 +135,124 @@ def test_resolve_place(db_path):
     assert resolve_place(db, GameState()).label == "somewhere in Azeroth"
 
 
-def test_location_prompt(db_path):
-    cb = ContextBuilder(LoreDB(db_path), "Name: Brannoc, a dwarf hunter.")
-    p = cb.location(LAKESHIRE)
-    text = p.messages[1]["content"]
-    assert p.mode == Mode.LOCATION and not p.vision and p.title == "Lakeshire, Redridge Mountains"
-    # fixed priority: subzone identity + 3 facts, nearby objective, zone identity + facts, hook; at most 8
-    assert p.facts == ["A lakeside town of the test.", "Fact L1.", "Fact L2.", "Fact L3.",
-                       'Close by, for "Wayward Weapons": Slay a Blackrock Outrunner.',  # (60,50) spawn
-                       "Test mountains.", "Fact R1.", "Hook L."]
-    assert "Fact L4." not in text and "Mood: quiet, besieged" in text
-    assert "Brannoc" in text and "2 or 3 short sentences" in text
-    assert "Lakeshire text." not in text  # wiki text is no longer sent
-    assert p.sources == ["https://example.test/Lakeshire", "https://example.test/Redridge"]
-    assert p.fallback.startswith("• A lakeside town of the test.\n• Fact L1.")
-    assert "Classic-era" in p.messages[0]["content"] and "second person" in p.messages[0]["content"]
-    assert len(text) < 1200
+def narrator(db_path, memory=20):
+    from lorebook.tidbitpick import SeenList
+    db = LoreDB(db_path)
+    return Narrator(db, Library.from_conn(db.conn), SeenList(memory=memory))
 
 
-def test_location_prompt_is_deterministic_and_cache_keyed(db_path):
-    cb = ContextBuilder(LoreDB(db_path))
-    a, b = cb.location(LAKESHIRE), cb.location(LAKESHIRE)
-    assert a.messages == b.messages and a.cache_key and a.cache_key == b.cache_key
-    assert cb.location(replace(LAKESHIRE, quests=(20,))).cache_key != a.cache_key
+def test_location_from_the_library(db_path):
+    n = narrator(db_path)
+    out = n.location(LAKESHIRE)
+    assert out.mode == Mode.LOCATION and out.title == "Lakeshire, Redridge Mountains"
+    paras = out.text.split("\n\n")
+    # Lakeshire's history first (the location facets), then an aside from Lakeshire's other snippets
+    assert paras[0] == "Lakeshire was rebuilt twice after the orcs burned it down."
+    assert len(paras) == 3 and paras[2].startswith("Close by, for \u201cWayward Weapons\u201d")
+    assert out.shown[0] == "ls-history" and len(out.shown) == 2
+    assert out.sources and all(u.startswith("https://warcraft.wiki.gg/wiki/") for u in out.sources)
 
 
-def test_place_without_card_uses_first_lore_sentences(db_path):
-    cb = ContextBuilder(LoreDB(db_path))
+def test_location_rotates_without_repeats(db_path):
+    n = narrator(db_path)
+    seen_ids = []
+    for _ in range(4):
+        out = n.location(LAKESHIRE)
+        assert not set(out.shown) & set(seen_ids), "a snippet came back while fresh ones remained"
+        seen_ids += out.shown
+        for sid in out.shown:
+            n.seen.mark(sid)
+    # Lakeshire's own four, the bridge and Marris (related), then the zone: no repeats for a while
+    assert len(set(seen_ids)) == len(seen_ids) >= 6
+
+
+def test_location_is_deterministic(db_path):
+    assert narrator(db_path).location(LAKESHIRE).text == narrator(db_path).location(LAKESHIRE).text
+
+
+def test_location_outside_the_library_uses_cards(db_path):
+    n = narrator(db_path)
     st = GameState(instance_id=48, ui_map_id=221, subzone_hash=crc32("Moonshrine Ruins"), flags=Flag.IN_INSTANCE)
-    p = cb.location(st)
-    assert p.facts == ["Ruins of a temple to Elune."]
-    assert "(inside a dungeon)" in p.messages[1]["content"]
-    unknown = cb.location(GameState())
-    assert unknown.facts and "knows little" in unknown.facts[0]
+    out = n.location(st)
+    assert out.text == "Ruins of a temple to Elune." and out.title.endswith("(dungeon)")
+    assert "knows little" in n.location(GameState()).text
 
 
-def test_npc_prompt_and_hidden_target(db_path):
-    cb = ContextBuilder(LoreDB(db_path))
-    st = replace(LAKESHIRE, mode=Mode.NPC, npc_id=382, quests=(20,))
-    p = cb.npc(st, "Any news?", history=[("Hello", "Well met, citizen.")])
-    text = p.messages[1]["content"]
-    assert p.title == "Marshal Marris" and text.startswith("You are Marshal Marris. The test marshal.")
-    assert "- Marris fact 1." in text
-    assert '- The player is on "Blackrock Menace"' in text and "(they hand it in to you)" in text
-    assert '- You can give the quest "Wayward Weapons": Slay a Blackrock Outrunner' in text
-    assert "Player: Hello\nYou: Well met, citizen." in text
-    assert "The player says: Any news?" in text and text.endswith("2 or 3 short sentences (under 60 words).")
-    assert "Speak as the named character" in p.messages[0]["content"]
-    assert p.sources == ["https://example.test/Marris"]
-    hidden = cb.npc(replace(st, flags=Flag.TARGET_HIDDEN, npc_id=0))
-    assert hidden.note and not hidden.messages and not hidden.cache_key
-    assert cb.npc(replace(st, npc_id=999999)).note.startswith("This character is not")
+def test_npc_from_the_library_and_hidden_target(db_path):
+    n = narrator(db_path)
+    st = replace(LAKESHIRE, mode=Mode.NPC, npc_id=382)
+    out = n.npc(st)
+    assert out.title == "Marshal Marris" and out.shown == ["marris-old"]  # faction/history first
+    n.seen.mark("marris-old")
+    assert n.npc(st).shown == ["marris-rumor"]
+    n.seen.mark("marris-rumor")
+    # Marris's own are shown: what mentions him, then what he is related to
+    assert n.npc(st).shown == ["blackrock-camps"]
+    hidden = n.npc(replace(st, flags=Flag.TARGET_HIDDEN, npc_id=0))
+    assert "cannot make out" in hidden.text and not hidden.shown
+    assert n.npc(replace(st, npc_id=999999)).text.startswith("This character is not")
 
 
-def test_npc_without_card_gets_a_template_card(db_path):
-    cb = ContextBuilder(LoreDB(db_path))
-    p = cb.npc(replace(LAKESHIRE, mode=Mode.NPC, npc_id=436))
-    assert p.facts[0].startswith("Blackrock Outrunner, level 20-21")
-    assert p.messages[1]["content"].startswith("You are Blackrock Outrunner. Blackrock Outrunner, level 20-21")
+def test_npc_outside_the_library_gets_a_card(db_path):
+    out = narrator(db_path).npc(replace(LAKESHIRE, mode=Mode.NPC, npc_id=500))
+    assert out.title == "Gnoll Raider" and out.text.startswith("Gnoll Raider, level 18")
 
 
-def test_inspect_prompt_has_two_images(db_path):
-    cb = ContextBuilder(LoreDB(db_path))
+def test_inspect_target_by_hover_and_npc(db_path):
+    n = narrator(db_path)
+    st = replace(LAKESHIRE, mode=Mode.INSPECT)
+    place, e, name = n.inspect_target(replace(st, hover_hash=hover_hash("Peacebloom")))
+    assert e.id == "rr/peacebloom" and name == "Peacebloom"
+    # a hovered creature: its NPC ID and its name's hash agree
+    _, e, name = n.inspect_target(replace(st, npc_id=436, hover_hash=hover_hash("Blackrock Outrunner")))
+    assert e.id == "rr/blackrock" and name == "Blackrock Outrunner"
+    # hovering an object while targeting an NPC: the object wins
+    _, e, _ = n.inspect_target(replace(st, npc_id=382, hover_hash=hover_hash("Earthroot")))
+    assert e.id == "rr/earthroot"
+    # a name the library doesn't file, but the game data knows: named for the query
+    _, e, name = n.inspect_target(replace(st, npc_id=382, hover_hash=hover_hash("Gnoll Raider")))
+    assert e is None and name == "Gnoll Raider"
+    # nothing hovered: the target
+    _, e, _ = n.inspect_target(replace(st, npc_id=382))
+    assert e.id == "rr/marris"
+    _, e, name = n.inspect_target(st)
+    assert e is None and name == ""
+
+
+def test_inspect_from_a_query(db_path):
+    n = narrator(db_path)
+    st = replace(LAKESHIRE, mode=Mode.INSPECT)
+    out = n.inspect(st, Query("rr/peacebloom"))
+    assert out.title == "Looking closer: Peacebloom" and out.shown == ["peace-bees"]  # plants: biology first
+    craft = n.inspect(st, Query("rr/peacebloom", facets=("craft",)))
+    assert craft.shown == ["peace-tea"]
+    # only the kind of thing: plants found here, then the place
+    kind = n.inspect(st, Query(None, "plant", ("biology",), "a white flower"))
+    assert kind.title == "Looking closer: a white flower" and kind.shown[0] in ("earth-deep", "peace-bees")
+    # nothing known at all: the place
+    assert n.inspect(st, Query()).shown[0].startswith("ls-")
+
+
+def test_inspect_query_messages_schema_and_parse(db_path):
+    from lorebook import inspectq
+    db = LoreDB(db_path)
+    lib = Library.from_conn(db.conn)
+    place = resolve_place(db, LAKESHIRE)
+    cands = lib.candidates(place)
+    assert [e.id for e in cands][:1] == ["rr/bridge"]  # found in this subzone first
+    assert {"rr/peacebloom", "rr/marris"} <= {e.id for e in cands} and "rr/lakeshire" not in {e.id for e in cands}
+    named = inspectq.messages(place.label, "Gnoll Raider", cands)
+    assert isinstance(named[1]["content"], str) and "The game names it: Gnoll Raider" in named[1]["content"]
     img = np.zeros((300, 400, 3), np.uint8)
-    p = cb.inspect(replace(LAKESHIRE, mode=Mode.INSPECT), img, img)
-    content = p.messages[1]["content"]
-    assert p.vision and [c["type"] for c in content] == ["text", "image_url", "image_url"]
-    assert "Lakeshire" in content[0]["text"] and "A lakeside town of the test." in content[0]["text"]
-    assert len(p.facts) <= 5 and not p.cache_key  # a fresh screenshot every time
+    look = inspectq.messages(place.label, "", cands, img, img)
+    assert [c["type"] for c in look[1]["content"]] == ["text", "image_url", "image_url"]
+    sch = inspectq.response_format(cands)["json_schema"]["schema"]
+    assert sch["properties"]["subject"]["enum"][-1] == "none" and "rr/bridge" in sch["properties"]["subject"]["enum"]
+    q = inspectq.parse('{"subject": "rr/bridge", "kind": "structure", "facets": ["history", "bogus"], "what": "a bridge"}', cands)
+    assert q == Query("rr/bridge", "structure", ("history",), "a bridge")
+    q = inspectq.parse('Sure! {"subject": "made-up", "kind": "plant", "facets": [], "what": "x"}', cands)
+    assert q.entity is None and q.kind == "plant" and q.facets[0] == "biology"
+    assert inspectq.parse("not json", cands) == Query(None, None, ("history", "legend", "biology"), "")
 
 
 # ---- triggers -----------------------------------------------------------------------------------
@@ -351,167 +403,92 @@ def _controller(db_path, tmp_path, url, **kw):
     cfg = cfgmod.Config(db_path=str(db_path), bio_path=str(tmp_path / "bio.md"),
                         tidbits_seen_path=str(tmp_path / "seen.json"))
     cfg.text.url = cfg.vision.url = url
-    return Controller(cfg, LoreDB(db_path), ask_npc_line=False, **kw)
+    return Controller(cfg, LoreDB(db_path), **kw)
 
 
-def test_controller_location_end_to_end(qapp, db_path, tmp_path):
-    with MockLLM("Red roofs and a calm lake.") as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        got = []
-        ctl.narration_finished.connect(got.append)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: got)
-        assert got == ["Red roofs and a calm lake."]
-        assert ctl.overlay.body.toPlainText() == "Red roofs and a calm lake."
-        assert "Blackrock Menace" in ctl.quest_panel.body.toPlainText()
-        assert "Lakeshire" in m.requests[0]["messages"][1]["content"]
-
-
-def test_controller_npc_history_and_inspect(qapp, db_path, tmp_path):
-    with MockLLM("Well met.") as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        got = []
-        ctl.narration_finished.connect(got.append)
-        npc_state = replace(LAKESHIRE, mode=Mode.NPC, npc_id=382)
-        ctl.on_trigger(Mode.NPC, npc_state, None)
-        assert wait_for(qapp, lambda: got)
-        ctl.npc_say(npc_state, "What news?")
-        assert wait_for(qapp, lambda: len(got) == 2)
-        assert ctl.npc_history[382] == [("(greets them)", "Well met."), ("What news?", "Well met.")]
-        assert "Player: (greets them)\nYou: Well met." in m.requests[1]["messages"][1]["content"]
-        shot = np.zeros((1080, 1920, 3), np.uint8)
-        ctl.on_trigger(Mode.INSPECT, replace(LAKESHIRE, mode=Mode.INSPECT, cursor_x=0.5, cursor_y=0.5), shot)
-        assert wait_for(qapp, lambda: len(got) == 3)
-        assert len(m.requests[2]["messages"][1]["content"]) == 3
-
-
-def test_controller_reports_unreachable_model(qapp, db_path, tmp_path):
-    ctl = _controller(db_path, tmp_path, "http://127.0.0.1:9")
-    ctl.cfg.text.timeout = 2
+def test_controller_location_and_npc_need_no_model(qapp, db_path, tmp_path):
+    ctl = _controller(db_path, tmp_path, "http://127.0.0.1:9")  # nothing listens there
     got = []
     ctl.narration_finished.connect(got.append)
     ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-    assert wait_for(qapp, lambda: got)
-    # model down: the picked facts, plainly
-    assert ctl.overlay.body.toPlainText().startswith("• A lakeside town of the test.")
-    assert "The narrator is silent" in ctl.overlay.footer.text()
-    assert ctl.history[0]["text"].startswith("• A lakeside town")
+    assert got and got[0].startswith("Lakeshire was rebuilt twice")  # at once, no thread
+    assert ctl.overlay.body.toPlainText() == got[0]
+    assert "Blackrock Menace" in ctl.quest_panel.body.toPlainText()
+    ctl.on_trigger(Mode.NPC, replace(LAKESHIRE, mode=Mode.NPC, npc_id=382), None)
+    assert got[1] == "Marris has kept the watch here longer than anyone alive."
+    assert "ls-history" in ctl.seen.ids and "marris-old" in ctl.seen.ids
 
 
-def test_controller_keeps_prompt_budget_under_old_config(qapp, db_path, tmp_path):
-    with MockLLM("Red roofs and a calm lake.") as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        ctl.cfg.text.max_tokens = 400  # written by an older --write-config
-        got = []
-        ctl.narration_finished.connect(got.append)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: got)
-        assert m.requests[-1]["max_tokens"] == 100
+def test_controller_inspect_hovered_needs_no_model(qapp, db_path, tmp_path):
+    ctl = _controller(db_path, tmp_path, "http://127.0.0.1:9")
+    got = []
+    ctl.narration_finished.connect(got.append)
+    st = replace(LAKESHIRE, mode=Mode.INSPECT, hover_hash=hover_hash("Peacebloom"))
+    ctl.on_trigger(Mode.INSPECT, st, None)
+    assert got == ["Peacebloom opens at dawn and the bees know it."] and ctl.worker is None
 
 
-def test_controller_shows_facts_when_model_thinks(qapp, db_path, tmp_path):
-    with MockLLM("Red roofs.", thinking=50, delay=0.05, honor_kwargs=False) as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        got = []
-        ctl.narration_finished.connect(got.append)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: got)
-        assert ctl.overlay.body.toPlainText().startswith("• A lakeside town of the test.")
-        assert "The narrator is silent" in ctl.overlay.footer.text()
-
-
-def test_controller_caches_by_prompt(qapp, db_path, tmp_path):
-    with MockLLM("Red roofs and a calm lake.") as m:
+def test_controller_inspect_asks_the_model_what_it_is(qapp, db_path, tmp_path):
+    reply = '{"subject": "rr/bridge", "kind": "structure", "facets": ["history"], "what": "a stone bridge"}'
+    with MockLLM(reply) as m:
         ctl = _controller(db_path, tmp_path, m.url)
         got = []
         ctl.narration_finished.connect(got.append)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+        shot = np.zeros((1080, 1920, 3), np.uint8)
+        ctl.on_trigger(Mode.INSPECT, replace(LAKESHIRE, mode=Mode.INSPECT, cursor_x=0.5, cursor_y=0.5), shot)
         assert wait_for(qapp, lambda: got)
-        ctl.on_trigger(Mode.LOCATION, replace(LAKESHIRE, counter=2), None)
+        assert got == ["The bridge fell once, and the town still argues over who paid for it."]
+        assert ctl.overlay.title.text().startswith("Looking closer")
+        req = m.requests[0]
+        assert len(req["messages"][1]["content"]) == 3  # text and two crops
+        assert req["response_format"]["type"] == "json_schema" and req["max_tokens"] == 80
+        # a name the game gave goes as text alone, to the text model
+        ctl.on_trigger(Mode.INSPECT, replace(LAKESHIRE, counter=2, mode=Mode.INSPECT, hover_hash=hover_hash("Gnoll Raider")), None)
         assert wait_for(qapp, lambda: len(got) == 2)
-        assert len(m.requests) == 1 and got[1] == "Red roofs and a calm lake."
-        assert m.requests[0]["max_tokens"] == 100
+        assert isinstance(m.requests[1]["messages"][1]["content"], str)
 
 
-def test_controller_trims_cut_off_reply(qapp, db_path, tmp_path):
-    with MockLLM("The lake is calm and the town is quiet tonight. Smoke rises beyond") as m:
+def test_controller_inspect_falls_back_when_the_model_fails(qapp, db_path, tmp_path):
+    ctl = _controller(db_path, tmp_path, "http://127.0.0.1:9")
+    got = []
+    ctl.narration_finished.connect(got.append)
+    ctl.on_trigger(Mode.INSPECT, replace(LAKESHIRE, mode=Mode.INSPECT, hover_hash=hover_hash("Gnoll Raider")), None)
+    assert wait_for(qapp, lambda: got)
+    assert got[0].startswith("Lakeshire")  # the place's own lore
+    assert "couldn't make it out" in ctl.overlay.footer.text()
+
+
+def test_controller_inspect_times_out(qapp, db_path, tmp_path):
+    with MockLLM('{"subject": "none"}', first_delay=2.0) as m:
         ctl = _controller(db_path, tmp_path, m.url)
+        ctl.cfg.inspect_timeout = 0.3
         got = []
         ctl.narration_finished.connect(got.append)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: got)
-        want = "The lake is calm and the town is quiet tonight."
-        assert got == [want] and ctl.overlay.body.toPlainText() == want
-
-
-def test_controller_prewarms_new_subzone(qapp, db_path, tmp_path):
-    with MockLLM("A quiet town.", delay=0.01) as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        got = []
-        ctl.narration_finished.connect(got.append)
-        ctl.on_state(LAKESHIRE)  # entering the subzone narrates it in the background
-        assert wait_for(qapp, lambda: ctl.cache)
-        assert not ctl.overlay.isVisible() and not got
-        ctl.on_state(LAKESHIRE)  # same subzone: no second pre-warm
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: got)
-        assert got == ["A quiet town."] and len(m.requests) == 1
-
-
-def test_controller_adopts_running_prewarm(qapp, db_path, tmp_path):
-    with MockLLM("A quiet town by the lake.", delay=0.1) as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        got = []
-        ctl.narration_finished.connect(got.append)
-        ctl.on_state(LAKESHIRE)
-        assert wait_for(qapp, lambda: ctl._prewarm_buf)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: got)
-        assert got == ["A quiet town by the lake."] and len(m.requests) == 1
-        assert ctl.overlay.body.toPlainText() == "A quiet town by the lake."
-
-
-def test_controller_shows_facts_while_model_is_slow(qapp, db_path, tmp_path):
-    with MockLLM("Late words.", first_delay=1.0) as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        ctl.cfg.fallback_seconds = 0.2
-        got = []
-        ctl.narration_finished.connect(got.append)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: "• A lakeside town" in ctl.overlay.body.toPlainText(), 0.9)
-        assert wait_for(qapp, lambda: got)
-        assert ctl.overlay.body.toPlainText() == "Late words."
+        ctl.on_trigger(Mode.INSPECT, replace(LAKESHIRE, mode=Mode.INSPECT, hover_hash=hover_hash("Gnoll Raider")), None)
+        assert wait_for(qapp, lambda: got, 1.5)
+        assert "too slow" in ctl.overlay.footer.text()
 
 
 def test_controller_recall_opens_journal(qapp, db_path, tmp_path):
-    with MockLLM("Well met.") as m:
-        ctl = _controller(db_path, tmp_path, m.url)
-        ctl.recall()
-        assert ctl.journal.isVisible() and "Nothing narrated yet" in ctl.journal.body.toPlainText()
-        ctl.recall()  # the recall key closes it again
-        assert not ctl.journal.isVisible()
-        got = []
-        ctl.narration_finished.connect(got.append)
-        ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
-        assert wait_for(qapp, lambda: got)
-        ctl.npc_say(replace(LAKESHIRE, mode=Mode.NPC, npc_id=382), "Hi")
-        assert wait_for(qapp, lambda: len(got) == 2)
-        ctl.recall()  # newest first
-        j = ctl.journal
-        assert j.title.text() == "Marshal Marris" and j.count.text() == "1 of 2" and j.list.count() == 2
-        assert "Conversation" in j.list.item(0).text()
-        j.older()
-        assert (j.title.text(), j.subtitle.text()) == ("Lakeshire", "Redridge Mountains")
-        assert j.count.text() == "2 of 2" and not j.older_btn.isEnabled() and j.newer_btn.isEnabled()
-        page = j.body.toPlainText()
-        assert "Drawn from" in page and "Fact L1." in page and "Sources: Lakeshire, Redridge" in page
-        assert "example.test/Lakeshire" in j.body.toHtml()  # the page names link to the wiki
-        j.newer()
-        assert "The player is on" not in j.body.toPlainText()  # the prompt's notes on quests stay out
-        j.list.setCurrentRow(0)  # clicking an entry shows it
-        assert j.title.text() == "Marshal Marris"
-        j.close_journal()
-        assert not j.isVisible()
+    ctl = _controller(db_path, tmp_path, "http://127.0.0.1:9")
+    ctl.recall()
+    assert ctl.journal.isVisible() and "Nothing narrated yet" in ctl.journal.body.toPlainText()
+    ctl.recall()  # the recall key closes it again
+    assert not ctl.journal.isVisible()
+    ctl.on_trigger(Mode.LOCATION, LAKESHIRE, None)
+    ctl.on_trigger(Mode.NPC, replace(LAKESHIRE, mode=Mode.NPC, npc_id=382), None)
+    ctl.recall()  # newest first
+    j = ctl.journal
+    assert j.title.text() == "Marshal Marris" and j.count.text() == "1 of 2" and j.list.count() == 2
+    j.older()
+    assert (j.title.text(), j.subtitle.text()) == ("Lakeshire", "Redridge Mountains")
+    assert j.count.text() == "2 of 2" and not j.older_btn.isEnabled() and j.newer_btn.isEnabled()
+    assert "Lakeshire was rebuilt twice" in j.body.toPlainText()
+    assert "warcraft.wiki.gg" in j.body.toHtml()  # the page names link to the wiki
+    j.list.setCurrentRow(0)  # clicking an entry shows it
+    assert j.title.text() == "Marshal Marris"
+    j.close_journal()
+    assert not j.isVisible()
 
 
 def test_controller_hidden_target_message(qapp, db_path, tmp_path):

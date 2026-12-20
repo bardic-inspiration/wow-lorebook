@@ -1,9 +1,9 @@
-"""WoW Lorebook companion: reads the addon's pixel strip, builds prompts from the lore database and
-streams the local model's answer into a click-through parchment overlay.
+"""WoW Lorebook companion: reads the addon's signal, picks lore from the library in the database and
+shows it in a click-through overlay. The local model only names what Inspect points at.
 
     python -m lorebook.app                     # run (tray icon + overlays)
     python -m lorebook.app --check             # check the database and llama.cpp endpoints, then exit
-    python -m lorebook.app --demo location     # no game needed: narrate Lakeshire (also: npc, inspect)
+    python -m lorebook.app --demo location     # no game needed: Nesingwary's Expedition (also: npc, inspect, look)
     python -m lorebook.app --demo location --once   # ... and quit when the narration fades
     python -m lorebook.app --write-config      # write ~/.wow-lorebook/config.toml with defaults
 """
@@ -14,7 +14,7 @@ import sys
 import signal
 import threading
 import time
-from collections import OrderedDict, deque
+from collections import deque
 from pathlib import Path
 from typing import Callable
 
@@ -25,13 +25,14 @@ from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from . import bio as biomod
 from . import config as cfgmod
+from . import inspectq
 from .capture import inspect_crops
-from .context import ContextBuilder, Prompt, resolve_place
-from .tidbitpick import SeenList
+from .context import Narration, Narrator, resolve_place
 from .db import LoreDB
 from .demo import demo_state
-from .facts import tidy
+from .library import Library, Query
 from .llm import ChatClient, LLMError
+from .tidbitpick import SeenList
 from .protocol import GameState, Mode
 from .ui import theme
 
@@ -123,15 +124,17 @@ class ReaderThread(QThread):
 
 
 class LLMWorker(QThread):
+    """One model call off the GUI thread. Today only the inspect query uses it."""
     token = pyqtSignal(str)
     done = pyqtSignal(str)
     failed = pyqtSignal(str)
 
-    def __init__(self, client: ChatClient, messages: list[dict], max_tokens: int | None = None):
+    def __init__(self, client: ChatClient, messages: list[dict], max_tokens: int | None = None, **overrides):
         super().__init__()
         self.client = client
         self.messages = messages
         self.max_tokens = max_tokens
+        self.overrides = overrides
         self._cancel = threading.Event()
         self.result: str | None = None  # set before done/failed is emitted
         self.error: str | None = None
@@ -143,7 +146,7 @@ class LLMWorker(QThread):
         out = []
         try:
             for tok in self.client.stream(self.messages, cancelled=self._cancel.is_set,
-                                          max_tokens=self.max_tokens):
+                                          max_tokens=self.max_tokens, **self.overrides):
                 if self._cancel.is_set():
                     break
                 out.append(tok)
@@ -164,57 +167,42 @@ class LLMWorker(QThread):
 # Controller
 # ---------------------------------------------------------------------------------------------
 class Controller(QObject):
+    """Turns triggers into narrations. Location and NPC come straight from the lore library; Inspect
+    asks the model what the cursor is on only when the game didn't say (lorebook.inspectq)."""
     status = pyqtSignal(str)
     narration_finished = pyqtSignal(str)
 
     def __init__(self, cfg: cfgmod.Config, db: LoreDB, text_client: ChatClient | None = None,
-                 vision_client: ChatClient | None = None, ask_npc_line: bool = True):
+                 vision_client: ChatClient | None = None):
         super().__init__()
         from .ui.widgets import Journal, NarrativeOverlay, QuestLogPanel
 
         self.cfg = cfg
         self.db = db
-        self.bio_text = biomod.ensure(cfg.bio_path)
         self.text = text_client or ChatClient(cfg.text)
         self.vision = vision_client or ChatClient(cfg.vision)
-        self.ask_npc_line = ask_npc_line
         theme.load_fonts(cfg.font_title, cfg.font_body)
         self.overlay = NarrativeOverlay(cfg.overlay_width, cfg.overlay_anchor, cfg.font_size, cfg.narrative_seconds,
                                         cfg.overlay_style, cfg.overlay_margin)
         anchor = cfg.overlay_anchor.replace("bottom", "top")
         self.quest_panel = QuestLogPanel("topleft" if anchor == "topright" else "topright", cfg.font_size - 1)
         self.journal = Journal(cfg.font_size - 1)
-        self.worker: LLMWorker | None = None
-        self._prompt: Prompt | None = None
-        self._npc_prompt = None
         self._bio_editor = None
         self.state: GameState | None = None
-        self.npc_history: dict[int, list[tuple[str, str]]] = {}
-        self._pending_npc: tuple[int, str] | None = None
-        # Narrations by prompt (see Prompt.cache_key), newest last, and past narrations for recall.
-        self.cache: OrderedDict[str, str] = OrderedDict()
         self.history: deque[dict] = deque(maxlen=max(1, cfg.history_size))
-        # Background narration of a newly entered subzone.
-        self.prewarm_worker: LLMWorker | None = None
-        self._prewarm_key = ""
-        self._prewarm_buf: list[str] = []
-        self._last_subzone: int | None = None
-        self._fallback = QTimer(self, singleShot=True)
-        self._fallback.timeout.connect(self._show_fallback)
-        self._streamed = False
-        self.tidbits_seen = SeenList(cfg.tidbits_seen_path or None, cfg.tidbit_memory)
-
-    def builder(self) -> ContextBuilder:
-        return ContextBuilder(self.db, self.bio_text, self.cfg.location_radius, self.tidbits_seen)
+        self.seen = SeenList(cfg.tidbits_seen_path or None, cfg.tidbit_memory)
+        self.library = Library.from_conn(db.conn)
+        self.narrator = Narrator(db, self.library, self.seen, cfg.location_radius)
+        # The inspect query under way: its worker, and what to answer with when it ends.
+        self.worker: LLMWorker | None = None
+        self._pending: tuple[GameState, str, list] | None = None
+        self._timeout = QTimer(self, singleShot=True)
+        self._timeout.timeout.connect(self._inspect_timed_out)
 
     # ---- state ------------------------------------------------------------------------------
-    def on_state(self, state: GameState, prewarm: bool = True) -> None:
+    def on_state(self, state: GameState) -> None:
         self.state = state
         self.quest_panel.set_quests(self.quest_rows(state))
-        if state.subzone_hash != self._last_subzone:
-            self._last_subzone = state.subzone_hash
-            if prewarm and self.cfg.prewarm:
-                self.prewarm(state)
 
     def quest_rows(self, state: GameState) -> list[dict]:
         place = resolve_place(self.db, state)
@@ -234,185 +222,84 @@ class Controller(QObject):
             rows.append({"title": q["title"], "level": q["quest_level"], "objectives": objs, "near": near.get(qid)})
         return rows
 
-    # ---- pre-warm ---------------------------------------------------------------------------
-    def prewarm(self, state: GameState) -> None:
-        """Narrate this place in the background so a /lore loc here answers from the cache. Skipped
-        while a narration is on screen or another pre-warm runs, so it never competes with one."""
-        if self.worker is not None or (self.prewarm_worker is not None and self.prewarm_worker.isRunning()):
-            return
-        prompt = self.builder().location(state)
-        key = prompt.cache_key
-        if not key or key in self.cache:
-            return
-        w = LLMWorker(self.text, prompt.messages, prompt.max_tokens)
-        self._prewarm_key, self._prewarm_buf = key, []
-        w.token.connect(self._prewarm_buf.append)
-        w.done.connect(lambda text, k=key, wk=w: self._prewarm_done(wk, k, text))
-        w.failed.connect(lambda _err, wk=w: self._prewarm_end(wk))
-        self.prewarm_worker = w
-        w.start()
-
-    def _prewarm_done(self, worker: LLMWorker, key: str, text: str) -> None:
-        if worker is self.prewarm_worker and text.strip():
-            self._remember(key, tidy(text))
-        self._prewarm_end(worker)
-
-    def _prewarm_end(self, worker: LLMWorker) -> None:
-        if worker is self.prewarm_worker:
-            self.prewarm_worker, self._prewarm_key = None, ""
-
-    def _cancel_prewarm(self) -> None:
-        if self.prewarm_worker is not None:
-            self.prewarm_worker.cancel()
-            self.prewarm_worker, self._prewarm_key = None, ""
-
     # ---- triggers ---------------------------------------------------------------------------
     def on_trigger(self, mode: Mode, state: GameState, shot: np.ndarray | None) -> None:
-        self.on_state(state, prewarm=False)
-        b = self.builder()
+        self.on_state(state)
         if mode == Mode.LOCATION:
-            self.run_prompt(b.location(state))
+            self.show(self.narrator.location(state))
+        elif mode == Mode.NPC:
+            self.show(self.narrator.npc(state))
         elif mode == Mode.INSPECT:
+            self.inspect(state, shot)
+
+    def show(self, n: Narration) -> None:
+        """Put a narration on screen at once, keep it for the journal and mark its snippets seen."""
+        self.cancel()
+        self.overlay.show_message(n.title, n.text, n.sources, note=n.note, mode=mode_name(n.mode))
+        self.history.appendleft({"title": n.title, "text": n.text, "sources": list(n.sources),
+                                 "mode": mode_name(n.mode), "facts": list(n.facts), "at": time.time()})
+        for sid in n.shown:
+            self.seen.mark(sid)
+        self.narration_finished.emit(n.text)
+
+    def inspect(self, state: GameState, shot: np.ndarray | None) -> None:
+        place, entity, name = self.narrator.inspect_target(state)
+        if entity is not None:
+            self.show(self.narrator.inspect(state, Query(entity.id), name))
+            return
+        if not self.library.has_zone(place.zone_area):
+            self.show(self.narrator.inspect(state, Query(), name))
+            return
+        candidates = self.library.candidates(place)
+        tight = wide = None
+        if not name:
             if shot is None:
-                self.overlay.show_message("Inspect", "No screenshot was available.", mode="inspect")
+                self.show(self.narrator.inspect(state, Query(), note="No screenshot was available."))
                 return
             tight, wide = inspect_crops(shot, state)
             if self.cfg.save_screenshots:
                 self._save_crops(tight, wide)
-            self.run_prompt(b.inspect(state, tight, wide))
-        elif mode == Mode.NPC:
-            probe = b.npc(state)
-            if probe.note:
-                self.overlay.show_message(probe.title, probe.note, mode="npc")
-                return
-            if self.ask_npc_line:
-                self._ask_line(state, probe.title)
-            else:
-                self.npc_say(state, "")
-
-    def _ask_line(self, state: GameState, name: str) -> None:
-        from .ui.widgets import NpcPrompt
-
-        dlg = NpcPrompt(name)
-        dlg.said.connect(lambda text, st=state: self.npc_say(st, text))
-        self._npc_prompt = dlg
-        dlg.open_centered()
-
-    def npc_say(self, state: GameState, line: str) -> None:
-        hist = self.npc_history.get(state.npc_id, [])
-        prompt = self.builder().npc(state, line, hist)
-        self._pending_npc = (state.npc_id, line.strip() or "(greets them)")
-        self.run_prompt(prompt)
-
-    def run_prompt(self, prompt: Prompt) -> None:
-        if prompt.note:
-            self.overlay.show_message(prompt.title, prompt.note, mode=mode_name(prompt.mode))
-            return
-        if prompt.mode != Mode.NPC:
-            self._pending_npc = None
+        msgs = inspectq.messages(place.label, name, candidates, tight, wide)
         self.cancel()
-        key = prompt.cache_key
-        if key and key in self.cache:
-            self.cache.move_to_end(key)
-            text = self.cache[key]
-            self.overlay.show_message(prompt.title, text, prompt.sources, mode=mode_name(prompt.mode))
-            self._finished(prompt, text)
+        self.overlay.begin(f"Looking closer: {name}" if name else "Looking closer…", mode="inspect")
+        w = LLMWorker(self.text if name else self.vision, msgs, inspectq.REPLY_TOKENS,
+                      response_format=inspectq.response_format(candidates), temperature=0.1)
+        w.done.connect(lambda text, wk=w: self._inspect_done(wk, text))
+        w.failed.connect(lambda err, wk=w: self._inspect_failed(wk, err))
+        self.worker, self._pending = w, (state, name, candidates)
+        if self.cfg.inspect_timeout > 0:
+            self._timeout.start(int(self.cfg.inspect_timeout * 1000))
+        w.start()
+
+    def _inspect_done(self, worker: LLMWorker, text: str) -> None:
+        if worker is not self.worker or self._pending is None:
             return
-        self._prompt, self._streamed = prompt, False
-        self.overlay.begin(prompt.title, mode=mode_name(prompt.mode))
-        if key and key == self._prewarm_key and self.prewarm_worker is not None:
-            # The background narration of this very place is under way: show it instead of asking again.
-            w, self.prewarm_worker, self._prewarm_key = self.prewarm_worker, None, ""
-            w.token.disconnect()
-            w.done.disconnect()
-            w.failed.disconnect()
-            if self._prewarm_buf:
-                self._on_token("".join(self._prewarm_buf))
-        else:
-            self._cancel_prewarm()
-            w = LLMWorker(self.vision if prompt.vision else self.text, prompt.messages, prompt.max_tokens)
-        w.token.connect(self._on_token)
-        w.done.connect(lambda text, p=prompt, wk=w: self._done(wk, p, text))
-        w.failed.connect(lambda err, p=prompt, wk=w: self._failed(wk, p, err))
-        self.worker = w
-        if prompt.fallback and self.cfg.fallback_seconds > 0:
-            self._fallback.start(int(self.cfg.fallback_seconds * 1000))
-        if w.isFinished():  # an adopted pre-warm that ended before we connected
-            if w.error:
-                self._failed(w, prompt, w.error)
-            else:
-                self._done(w, prompt, w.result or "")
-        elif not w.isRunning():
-            w.start()
+        state, name, candidates = self._pending
+        self.worker, self._pending = None, None
+        self._timeout.stop()
+        self.show(self.narrator.inspect(state, inspectq.parse(text, candidates), name))
 
-    def _on_token(self, tok: str) -> None:
-        if not self._streamed:
-            self._streamed = True
-            self._fallback.stop()
-        self.overlay.append(tok)
-
-    def _show_fallback(self) -> None:
-        if self._prompt is not None and not self._streamed:
-            self.overlay.set_placeholder(self._prompt.fallback + "\n\n(The narrator gathers their thoughts…)")
-
-    def _done(self, worker: LLMWorker, prompt: Prompt, text: str) -> None:
-        if worker is not self.worker:
+    def _inspect_failed(self, worker: LLMWorker, err: str) -> None:
+        if worker is not self.worker or self._pending is None:
             return
-        self.worker = None
-        self._fallback.stop()
-        text = tidy(text)
-        if not text:
-            self._failed(worker, prompt, "the model sent an empty reply", current=False)
-            return
-        self.overlay.finish(prompt.sources, text)
-        if prompt.cache_key:
-            self._remember(prompt.cache_key, text)
-        self._finished(prompt, text)
-
-    def _finished(self, prompt: Prompt, text: str) -> None:
-        if self._pending_npc and prompt.mode == Mode.NPC:
-            npc_id, line = self._pending_npc
-            self.npc_history.setdefault(npc_id, []).append((line, text.strip()))
-            del self.npc_history[npc_id][:-6]
-            self._pending_npc = None
-        self._record(prompt, text)
-        self.tidbits_seen.mark(prompt.tidbit_id)
-        self.narration_finished.emit(text)
-
-    def _failed(self, worker: LLMWorker, prompt: Prompt, err: str, current: bool = True) -> None:
-        if current and worker is not self.worker:
-            return
-        self.worker = None
-        self._fallback.stop()
         self.status.emit(err)
-        if prompt.fallback and not self.overlay.text:
-            # Model down or failing: the facts themselves, plainly.
-            self.overlay.show_message(prompt.title, prompt.fallback, prompt.sources, note="The narrator is silent.",
-                                      mode=mode_name(prompt.mode))
-            self._record(prompt, prompt.fallback)
-            self.tidbits_seen.mark(prompt.tidbit_id)
-        else:
-            self.overlay.append(("\n\n" if self.overlay.text else "") + f"[The narrator is silent: {err}]")
-            self.overlay.finish(prompt.sources)
-        self._pending_npc = None
-        self.narration_finished.emit("")
+        self._give_up("The narrator couldn't make it out.")
 
-    def _record(self, prompt: Prompt, text: str) -> None:
-        """Keep a finished narration for the journal."""
-        self.history.appendleft({"title": prompt.title, "text": text, "sources": list(prompt.sources),
-                                 "mode": mode_name(prompt.mode), "facts": list(prompt.facts), "at": time.time()})
+    def _inspect_timed_out(self) -> None:
+        if self.worker is not None:
+            self.status.emit(f"the inspect query took longer than {self.cfg.inspect_timeout:g} s")
+            self._give_up("The narrator was too slow to tell.")
 
-    def _remember(self, key: str, text: str) -> None:
-        self.cache[key] = text
-        self.cache.move_to_end(key)
-        while len(self.cache) > max(1, self.cfg.cache_size):
-            self.cache.popitem(last=False)
+    def _give_up(self, note: str) -> None:
+        state, name, _ = self._pending or (self.state or GameState(), "", [])
+        self.show(self.narrator.inspect(state, Query(), name, note=note))
 
     def cancel(self) -> None:
-        self._fallback.stop()
+        self._timeout.stop()
         if self.worker is not None:
             self.worker.cancel()
             self.worker = None
+        self._pending = None
 
     def _save_crops(self, tight: np.ndarray, wide: np.ndarray) -> None:
         from PIL import Image
@@ -450,8 +337,6 @@ class Controller(QObject):
 
     def _save_bio(self, text: str) -> None:
         biomod.save(self.cfg.bio_path, text)
-        self.bio_text = text
-        self.cache.clear()  # prompts include the bio
         self.status.emit("bio saved")
 
 
@@ -546,8 +431,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", help="path to config.toml (default ~/.wow-lorebook/config.toml)")
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--demo", choices=["location", "npc", "inspect"])
-    ap.add_argument("--say", default="", help="with --demo npc: what the player says")
+    ap.add_argument("--demo", choices=["location", "npc", "inspect", "look"])
     ap.add_argument("--once", action="store_true", help="with --demo: quit when the narration is dismissed")
     ap.add_argument("--write-config", action="store_true")
     args = ap.parse_args(argv)
@@ -573,10 +457,10 @@ def main(argv: list[str] | None = None) -> int:
     tick.timeout.connect(lambda: None)
     tick.start(300)
     db = LoreDB(cfg.db_path)
-    ctl = Controller(cfg, db, ask_npc_line=args.demo is None)
+    ctl = Controller(cfg, db)
     ctl.status.connect(lambda m: print(f"[lorebook] {m}"))
     keys, tray = setup_controls(app, ctl, cfg)
-    app.aboutToQuit.connect(lambda: (keys.stop(), ctl.cancel(), ctl._cancel_prewarm()))
+    app.aboutToQuit.connect(lambda: (keys.stop(), ctl.cancel()))
 
     if args.demo:
         mode, state, shot = demo_state(args.demo)
@@ -585,11 +469,7 @@ def main(argv: list[str] | None = None) -> int:
             ctl.overlay.dismissed.connect(app.quit)
         else:
             print(f"[lorebook] demo running: {cfg.hotkey_recall} or the tray opens the journal; Ctrl+C or tray Quit to stop")
-        if mode == Mode.NPC:
-            ctl.on_state(state, prewarm=False)
-            ctl.npc_say(state, args.say)
-        else:
-            ctl.on_trigger(mode, state, shot)
+        ctl.on_trigger(mode, state, shot)
         return app.exec()
 
     from .capture import ScreenReader

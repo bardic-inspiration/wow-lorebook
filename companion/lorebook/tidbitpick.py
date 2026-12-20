@@ -1,8 +1,8 @@
-"""Picking one tidbit for a narration (see SPEC.md "Narration", docs/tidbits.md "Narration").
+"""Picking one tidbit, in zones the lore library doesn't cover yet, and the seen list that both
+tidbits and library snippets share (docs/tidbits.md, docs/lore-library.md).
 
-Deterministic: the same game state and the same seen list give the same pick, so prompts stay
-cacheable. A tidbit counts as seen only once its narration is shown, not when a prompt is built,
-so a background (prewarm) narration and the request that follows it pick the same one.
+Deterministic: the same game state and the same seen list give the same pick. Something counts as
+seen only once its narration is shown.
 """
 from __future__ import annotations
 
@@ -26,18 +26,6 @@ class Tidbit:
     context: str = ""
     quote: bool = False
     level: str = "place"  # npc | place
-
-    def line(self, voice: str) -> str:
-        """The tidbit as one line of a prompt. voice: narrator | character."""
-        if self.quote:
-            said = f'"{self.text}"'
-            if voice == "character" and self.level == "npc":
-                return f"Something you have said before (you may echo it, in a few words): {said}"
-            return (f"A deep cut, from {self.context}: {said} "
-                    "(retell it in a few words of your own; add nothing)")
-        if self.era == "rpg":
-            return f"A tale travellers tell (work it in as hearsay, in a few words; add nothing): {self.text}"
-        return f"A deep cut (work it into one sentence; you may reword it but add nothing): {self.text}"
 
     def plain(self) -> str:
         return f'"{self.text}" ({self.context})' if self.quote and self.context else self.text

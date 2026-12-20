@@ -1,0 +1,651 @@
+{
+ "snippets": [
+  {
+   "id": "stv-bloodscalp-hair",
+   "about": "stv/bloodscalp",
+   "also": [
+    "stv/skullsplitter"
+   ],
+   "facets": [
+    "biology",
+    "naming"
+   ],
+   "obscurity": 2,
+   "text": "Every Bloodscalp troll has bright red hair, which suits the name. Their Skullsplitter rivals all have dark blue hair.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ]
+  },
+  {
+   "id": "stv-bloodscalp-spirits",
+   "about": "stv/bloodscalp",
+   "also": [
+    "stv/altar-of-naias"
+   ],
+   "facets": [
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "Besides Naias, the Bloodscalp draw on three spirit animals: Mahamba for water, Pogeyan for fire and Tsul'Kalu for earth.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ]
+  },
+  {
+   "id": "stv-bloodscalp-afterlife",
+   "about": "stv/bloodscalp",
+   "facets": [
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "The Bloodscalp believe in an afterlife they call the Mountain's Temple.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ]
+  },
+  {
+   "id": "stv-bloodscalp-parrots",
+   "about": "stv/bloodscalp",
+   "facets": [
+    "ecology"
+   ],
+   "obscurity": 3,
+   "text": "Parrots can't get enough of the fresh fish the Bloodscalp eat, and follow their camps for scraps.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Bloodscalp tribe page notes that parrots love the fresh fish the trolls eat; that they follow the camps is our reading."
+  },
+  {
+   "id": "stv-bloodscalp-rpg-berserk",
+   "about": "stv/bloodscalp",
+   "facets": [
+    "faction",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "Tales of the tribe say they throw spears before they close in with axes, and when pressed they fly into a berserk rage that is hard for even their own leaders to steer.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ],
+   "era": "rpg"
+  },
+  {
+   "id": "stv-skullsplitter-mojo",
+   "about": "stv/skullsplitter",
+   "also": [
+    "stv/kurzen-expedition"
+   ],
+   "facets": [
+    "belief",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "The Skullsplitters' mojo is said to be stronger than the Bloodscalps'. Their chief witch doctor, Mogh, has bent captured humans from Kurzen's expedition to his will.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Skullsplitter_tribe"
+   ]
+  },
+  {
+   "id": "stv-skullsplitter-rpg-builders",
+   "about": "stv/skullsplitter",
+   "also": [
+    "stv/gurubashi-arena"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "Old accounts say the Skullsplitters keep to themselves, mostly meeting outsiders at the arena, and spend their effort shoring up the ancient ruins to house their growing numbers.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Skullsplitter_tribe"
+   ],
+   "era": "rpg"
+  },
+  {
+   "id": "stv-skullsplitter-zanzil",
+   "about": "stv/skullsplitter",
+   "also": [
+    "stv/zanzil"
+   ],
+   "facets": [
+    "history",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "The Skullsplitters once cast out one of their own for poisoning his fellow trolls. That exile is Zanzil the Outcast.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zanzil_the_Outcast"
+   ]
+  },
+  {
+   "id": "stv-gurubashi-strongest",
+   "about": "stv/gurubashi",
+   "also": [
+    "stv/zul-gurub",
+    "stv/hakkar"
+   ],
+   "facets": [
+    "faction",
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "The Gurubashi gave the old empire its name and are still the strongest tribe, holding the capital. Their trolls are brutal, fast and devoted to Hakkar.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gurubashi",
+    "https://warcraft.wiki.gg/wiki/Zul%27Gurub"
+   ]
+  },
+  {
+   "id": "stv-zandalar-yojamba",
+   "about": "stv/zandalar",
+   "also": [
+    "stv/hakkar"
+   ],
+   "facets": [
+    "faction",
+    "belief"
+   ],
+   "obscurity": 2,
+   "text": "The Zandalar came from their distant island to fight Hakkar again. With the tribes of the vale split, they have had to recruit champions from every race.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale",
+    "https://warcraft.wiki.gg/wiki/Yojamba_Isle"
+   ]
+  },
+  {
+   "id": "stv-bloodsail-no-survivors",
+   "about": "stv/bloodsail",
+   "facets": [
+    "faction",
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "The Bloodsail are the poorest of the pirate bands, for a grim reason: they leave no survivors, so no ship they rob is ever there to rob again.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodsail_Buccaneers"
+   ]
+  },
+  {
+   "id": "stv-bloodsail-sails",
+   "about": "stv/bloodsail",
+   "facets": [
+    "faction",
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "They fight on land or sea, drunk or sober. The sight of their crimson sails on the horizon has made crews surrender before a single cannon fired.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodsail_Buccaneers"
+   ]
+  },
+  {
+   "id": "stv-bloodsail-plunder-isle",
+   "about": "stv/bloodsail",
+   "facets": [
+    "geography",
+    "faction"
+   ],
+   "obscurity": 3,
+   "text": "The Bloodsail's home port is Bloodsail Hold on Plunder Isle, somewhere out in the South Seas.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodsail_Buccaneers"
+   ]
+  },
+  {
+   "id": "stv-firallon-parrot",
+   "about": "stv/firallon",
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "Fleet Master Firallon keeps a parrot named Squawky Jr.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Fleet_Master_Firallon"
+   ]
+  },
+  {
+   "id": "stv-firallon-plot",
+   "about": "stv/firallon",
+   "also": [
+    "stv/blackwater-raiders"
+   ],
+   "facets": [
+    "faction",
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "Firallon and Booty Bay's Fleet Master Seahorn each sent hired blades after the other's leaders at the same time. Both sides lived through it, and the feud goes on.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Fleet_Master_Firallon"
+   ]
+  },
+  {
+   "id": "stv-blackwater-raiders-who",
+   "about": "stv/blackwater-raiders",
+   "also": [
+    "stv/steamwheedle",
+    "stv/booty-bay"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "The Blackwater Raiders are pirates, thieves and fighters who run Booty Bay. They keep their independence but work the port on behalf of the Steamwheedle Cartel.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Baron_Revilgaz"
+   ]
+  },
+  {
+   "id": "stv-revilgaz-balcony",
+   "about": "stv/revilgaz",
+   "facets": [
+    "faction",
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "Baron Revilgaz watches the whole cove from his balcony atop the Salty Sailor Tavern, and sees every stranger who comes in. His closest adviser, Fleet Master Seahorn, keeps him company there.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Baron_Revilgaz",
+    "https://warcraft.wiki.gg/wiki/Booty_Bay"
+   ]
+  },
+  {
+   "id": "stv-revilgaz-hire",
+   "about": "stv/revilgaz",
+   "also": [
+    "stv/bloodsail"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "The baron hires every hand he can get against the Bloodsail and anything else that threatens his port.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Booty_Bay"
+   ]
+  },
+  {
+   "id": "stv-krazek-crockpot",
+   "about": "stv/krazek",
+   "facets": [
+    "trade",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "Krazek calls himself the baron's secretary, but he also sells mechanical cooking pots under his own brand, Krazek's Crock Pot, and claims to know the going price of everything in the jungle.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Krazek"
+   ]
+  },
+  {
+   "id": "stv-steamwheedle-neutral",
+   "about": "stv/steamwheedle",
+   "also": [
+    "stv/booty-bay"
+   ],
+   "facets": [
+    "trade",
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "The Steamwheedle Cartel grows rich by staying neutral between Horde and Alliance. Its services go to the highest bidder, whoever they are.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Steamwheedle_Cartel"
+   ]
+  },
+  {
+   "id": "stv-venture-motto",
+   "about": "stv/venture-co",
+   "facets": [
+    "trade",
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "The Venture Company's whole trade is taking what the land holds: if it can be dug up, chopped down or blown out of a mountain, they will.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Venture_Company"
+   ]
+  },
+  {
+   "id": "stv-venture-muscled",
+   "about": "stv/venture-co",
+   "also": [
+    "stv/revilgaz"
+   ],
+   "facets": [
+    "trade",
+    "faction"
+   ],
+   "obscurity": 3,
+   "text": "The company muscled in on other goblins to set up here, Baron Revilgaz among them, and the baron has had his people working against them ever since.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Venture_Company"
+   ]
+  },
+  {
+   "id": "stv-venture-blueprints",
+   "about": "stv/venture-co",
+   "also": [
+    "stv/revilgaz"
+   ],
+   "facets": [
+    "rumor",
+    "trade"
+   ],
+   "obscurity": 3,
+   "text": "Foreman Cozzle keeps blueprints that Booty Bay wants badly enough to steal: the baron means to send them to the goblin racing team in the Barrens to beat the gnomes.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Venture_Company",
+    "https://warcraft.wiki.gg/wiki/Blackwater_Cartel"
+   ]
+  },
+  {
+   "id": "stv-kurzen-elixir",
+   "about": "stv/kurzen-expedition",
+   "also": [
+    "stv/basilisks"
+   ],
+   "facets": [
+    "hazard",
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "The expedition's medicine men hand out an elixir of basilisk blood and blue stone as medicine. It is meant to keep the men from questioning orders.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kurzen%27s_Expedition"
+   ]
+  },
+  {
+   "id": "stv-kurzen-stormwind",
+   "about": "stv/kurzen-expedition",
+   "also": [
+    "stv/rebel-camp"
+   ],
+   "facets": [
+    "history",
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "These are Stormwind soldiers, sent into the jungle as an expedition. Most still follow their colonel; the few who saw something wrong with him fled west.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kurzen%27s_Expedition"
+   ]
+  },
+  {
+   "id": "stv-kurzen-noble",
+   "about": "stv/kurzen",
+   "also": [
+    "stv/mai-zoth"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "Colonel Conrad Kurzen was a talented and noble soldier of Stormwind before this jungle. Somewhere on the expedition, an ogre mage took hold of his mind.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Colonel_Kurzen"
+   ]
+  },
+  {
+   "id": "stv-kurzen-emerine",
+   "about": "stv/kurzen",
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "When a woman of the expedition, Emerine Junis, turned down the colonel's advances, he threw her in prison.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Colonel_Kurzen"
+   ]
+  },
+  {
+   "id": "stv-doren-cause",
+   "about": "stv/doren",
+   "also": [
+    "stv/kurzen"
+   ],
+   "facets": [
+    "history",
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "Lieutenant Doren and his men want to learn what drove Kurzen mad as much as they want to stop him. Unlike the colonel's men, they are still loyal to Stormwind.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Doren",
+    "https://warcraft.wiki.gg/wiki/Colonel_Kurzen"
+   ]
+  },
+  {
+   "id": "stv-doren-spy",
+   "about": "stv/doren",
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 3,
+   "text": "When the rebels' spy in the compound was found out, Doren suspected Bookie Herod of having a hand in it.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Doren"
+   ]
+  },
+  {
+   "id": "stv-mosh-ogg-newcomers",
+   "about": "stv/mosh-ogg",
+   "also": [
+    "stv/mosh-ogg-mound"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "Ogres only came to Azeroth through the Dark Portal, so the Mosh'Ogg are newcomers to this jungle compared with the trolls whose shrine they took.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale",
+    "https://warcraft.wiki.gg/wiki/Mosh%27Ogg_Ogre_Mound"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Stranglethorn Vale page notes ogres came to Azeroth with the portal and the Mosh'Ogg mound was a troll shrine first; the comparison is ours."
+  },
+  {
+   "id": "stv-mai-zoth-eye",
+   "about": "stv/mai-zoth",
+   "also": [
+    "stv/minds-eye",
+    "stv/kurzen"
+   ],
+   "facets": [
+    "faction",
+    "legend"
+   ],
+   "obscurity": 2,
+   "text": "Mai'Zoth keeps the Mind's Eye deep in the mound. With it he made a Stormwind colonel his puppet.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Mai%27Zoth"
+   ]
+  },
+  {
+   "id": "stv-naga-spring",
+   "about": "stv/naga",
+   "also": [
+    "stv/nekmani"
+   ],
+   "facets": [
+    "faction",
+    "belief"
+   ],
+   "obscurity": 2,
+   "text": "A band of naga explorers has taken the Nek'mani Wellspring and guards it fiercely. What they want with the holy water, nobody has found out.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Nek%27mani_Wellspring"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Nek'mani Wellspring page says naga explorers advanced on the spring and guard it; that their purpose is unknown is our framing."
+  },
+  {
+   "id": "stv-zanzil-mixture",
+   "about": "stv/zanzil",
+   "facets": [
+    "hazard",
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "Zanzil doses anyone he can with his mixtures. Those who drink them grow strong and empty-headed, little better than zombies, and do as he says.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zanzil_the_Outcast"
+   ]
+  },
+  {
+   "id": "stv-zanzil-twice",
+   "about": "stv/zanzil",
+   "also": [
+    "stv/skullsplitter",
+    "stv/zul-gurub"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "Zanzil was cast out twice: first by the Skullsplitters for poisoning his own people, then from Zul'Gurub, probably for the same habit.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zanzil_the_Outcast"
+   ]
+  },
+  {
+   "id": "stv-yenniku-son",
+   "about": "stv/yenniku",
+   "also": [
+    "stv/zanzil"
+   ],
+   "facets": [
+    "history",
+    "faction"
+   ],
+   "obscurity": 3,
+   "text": "Yenniku was given to the Gurubashi of Zul'Gurub, as jungle trolls do with some of their young, and was lost to his own Darkspear people when they left. Now Zanzil holds his body and mind.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Yenniku"
+   ]
+  },
+  {
+   "id": "stv-kinweelay-power",
+   "about": "stv/kinweelay",
+   "also": [
+    "stv/yenniku"
+   ],
+   "facets": [
+    "faction",
+    "belief"
+   ],
+   "obscurity": 2,
+   "text": "Kin'weelay is the most powerful witch doctor of the Darkspear, sent from Orgrimmar to help find a lost troll.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kin%27weelay"
+   ]
+  },
+  {
+   "id": "stv-nesingwary-greatest",
+   "about": "stv/nesingwary",
+   "facets": [
+    "history"
+   ],
+   "obscurity": 1,
+   "text": "Hemet Nesingwary is counted the greatest hunter on Azeroth. He wrote a book about this hunt, The Green Hills of Stranglethorn.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Hemet_Nesingwary"
+   ]
+  },
+  {
+   "id": "stv-nesingwary-party-ajeck",
+   "about": "stv/nesingwary-party",
+   "also": [
+    "stv/nesingwary"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "Nesingwary fought beside Ajeck Rouack's father in the Alliance's wars, and she shoots so well he wonders if she has elven blood. Sir S. J. Erlgadin is a noble's son; Barnil Stonepot is Nesingwary's servant.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/The_Green_Hills_of_Stranglethorn"
+   ]
+  },
+  {
+   "id": "stv-smotts-laughing",
+   "about": "stv/smotts",
+   "also": [
+    "stv/sea-giants"
+   ],
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "Captain Smotts lost his crew, his ship and his fortune to three sea giants, then a second ship and crew. Only his cook, Sprogger, came back with him the second time.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Captain_Hecklebury_Smotts"
+   ]
+  },
+  {
+   "id": "stv-short-john-hours",
+   "about": "stv/short-john",
+   "also": [
+    "stv/gurubashi-arena"
+   ],
+   "facets": [
+    "rumor",
+    "faction"
+   ],
+   "obscurity": 2,
+   "text": "Short John Mithril throws a chest of treasure onto the arena floor every three hours, at twelve, three, six and nine, and watches everyone fight over it.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Short_John_Mithril"
+   ]
+  },
+  {
+   "id": "stv-short-john-bloodsail",
+   "about": "stv/short-john",
+   "also": [
+    "stv/bloodsail"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 3,
+   "text": "The arena master is himself a Bloodsail captain. Booty Bay's enemies run the vale's favourite entertainment.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Short_John_Mithril"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Short John Mithril page calls him a captain of the Bloodsail pirates and the arena master; the irony is our reading."
+  },
+  {
+   "id": "stv-unbagwa-apes",
+   "about": "stv/unbagwa",
+   "also": [
+    "stv/mokk"
+   ],
+   "facets": [
+    "rumor",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "Unbagwa can call the great apes down on his cave, Mokk the Savage among them. If no one stops them, they tear the witch doctor apart.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Witch_Doctor_Unbagwa"
+   ]
+  },
+  {
+   "id": "stv-blunderflames-hidden",
+   "about": "stv/blunderflames",
+   "facets": [
+    "trade",
+    "geography"
+   ],
+   "obscurity": 2,
+   "text": "Two gnome engineers, Gnaz and Knaz Blunderflame, sell parts from a hilltop camp south of the ogre mound. The hillside can be climbed at one spot just south of the ogre camps.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gnaz_Blunderflame"
+   ]
+  }
+ ]
+}

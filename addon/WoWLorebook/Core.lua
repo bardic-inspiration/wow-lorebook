@@ -13,12 +13,15 @@ local DEFAULTS = {
     autoLocation = true,
     live = false,       -- redraw twice a second instead of on events and the heartbeat
     heartbeat = 30,     -- seconds between redraws with no event
+    buttons = true,     -- the Location / NPC / Inspect buttons under the compass
 }
 
 local state = {
     counter = 0,
     mode = P.MODE_IDLE,
     quests = {},
+    hoverHash = 0, -- what the cursor was on at the last Inspect (see getHover)
+    hoverNpc = 0,
 }
 local lastSubzoneText, lastSubzoneHash = nil, 0
 local db
@@ -82,6 +85,38 @@ local function getTargetNpcId()
     local guid = UnitGUID("target")
     if isSecret(guid) then return 0, true end
     return P.parseNpcId(guid), false
+end
+
+-- What the cursor is on: (npc ID, 24-bit name hash, found). A creature under the cursor gives its
+-- NPC ID and name; a world object (a herb, a chest, a sign) gives the first line of the tooltip the
+-- game shows for it, which is anchored to UIParent (a button's tooltip is anchored to the button).
+-- Players give nothing.
+local function getHover()
+    if UnitExists and UnitExists("mouseover") then
+        if UnitIsPlayer and UnitIsPlayer("mouseover") then return 0, 0, false end
+        local guid, name = UnitGUID("mouseover"), UnitName and UnitName("mouseover")
+        local npc = isSecret(guid) and 0 or P.parseNpcId(guid)
+        return npc, P.hoverHash(readable(name)), true
+    end
+    local tip = GameTooltip
+    if tip and tip.IsShown and tip:IsShown() and tip.GetOwner and tip:GetOwner() == UIParent then
+        local line = _G and _G["GameTooltipTextLeft1"]
+        local text = line and line.GetText and readable(line:GetText())
+        if type(text) == "string" and text ~= "" then return 0, P.hoverHash(text), true end
+    end
+    return 0, 0, false
+end
+
+-- Is the cursor over the 3D world rather than over a frame?
+local function cursorOnWorld()
+    local focus
+    if GetMouseFoci then
+        local foci = GetMouseFoci()
+        focus = foci and foci[1]
+    elseif GetMouseFocus then
+        focus = GetMouseFocus()
+    end
+    return focus == nil or focus == WorldFrame
 end
 
 -- Cursor position normalised to 0..1, with Y measured from the top of the screen.
@@ -226,6 +261,8 @@ local function createStrip()
     layoutStrip()
 end
 
+local layoutAll -- layoutStrip plus the buttons, defined below
+
 local function render()
     if not strip or not db.enabled then return end
     lastRender = GetTime and GetTime() or 0
@@ -258,6 +295,10 @@ local function refresh(full, show)
     local mapID, x, y, posMissing = getMapAndPosition()
     local instanceID, inInstance = getInstanceID()
     local npcId, hidden = getTargetNpcId()
+    if state.mode == P.MODE_INSPECT and state.hoverNpc > 0 then
+        -- Inspect sends the creature under the cursor; the target only when nothing was hovered.
+        npcId, hidden = state.hoverNpc, false
+    end
     state.uiMapID = mapID
     state.instanceID = instanceID
     state.playerX, state.playerY = x, y
@@ -274,10 +315,128 @@ local function refresh(full, show)
     if show or db.live then render() end
 end
 
+local disarm
 local function trigger(mode)
+    if disarm then disarm() end
     state.counter = (state.counter + 1) % 16
     state.mode = mode
+    if mode == P.MODE_INSPECT then
+        local npc, hash = getHover()
+        state.hoverNpc, state.hoverHash = npc, hash
+    else
+        state.hoverNpc, state.hoverHash = 0, 0
+    end
     refresh(true, true)
+end
+
+------------------------------------------------------------------------
+-- Buttons under the compass. Location and NPC fire at once. Inspect needs the cursor on the
+-- world, so its button arms it: the next creature or object the cursor rests on (or, failing a
+-- tooltip, the spot where the cursor rests for a second) is inspected. The key bindings (Key
+-- Bindings > AddOns > WoW Lorebook) inspect what is under the cursor straight away.
+------------------------------------------------------------------------
+local say -- defined with the slash commands
+local bar, buttons = nil, {}
+local armed -- { untilT, x, y, since }
+local ARM_SECONDS, REST_SECONDS = 8, 1.0
+
+local function armedLook(on)
+    local b = buttons.inspect
+    if b and b.glow then b.glow:SetShown(on) end
+end
+
+disarm = function()
+    if armed then armed = nil; armedLook(false) end
+end
+
+local function armInspect()
+    if armed then disarm(); say("Inspect cancelled."); return end
+    armed = { untilT = (GetTime and GetTime() or 0) + ARM_SECONDS }
+    armedLook(true)
+    say("Point at something: a creature, a plant, an object or a spot.")
+end
+
+local function watchArmed()
+    if not armed then return end
+    local t = GetTime and GetTime() or 0
+    if t > armed.untilT then
+        disarm()
+        say("Inspect cancelled: nothing pointed at.")
+        return
+    end
+    local _, hash, found = getHover()
+    if found and hash ~= 0 then trigger(P.MODE_INSPECT); return end
+    if not cursorOnWorld() or not GetCursorPosition then armed.x = nil; return end
+    local x, y = GetCursorPosition()
+    if armed.x and math.abs(x - armed.x) < 4 and math.abs(y - armed.y) < 4 then
+        if t - armed.since >= REST_SECONDS then trigger(P.MODE_INSPECT) end
+    else
+        armed.x, armed.y, armed.since = x, y, t
+    end
+end
+
+local function npcCommand()
+    if state.npcId == 0 then say("Target an NPC first.") end
+    trigger(P.MODE_NPC)
+end
+
+local BUTTONS = {
+    { key = "loc", icon = "Interface\\Icons\\INV_Misc_Map_01", title = "Lore of this place",
+      run = function() trigger(P.MODE_LOCATION) end },
+    { key = "npc", icon = "Interface\\GossipFrame\\GossipGossipIcon", title = "Lore of your target",
+      run = function() npcCommand() end },
+    { key = "inspect", icon = "Interface\\Icons\\INV_Misc_Spyglass_02", title = "Look closer",
+      hint = "Click, then point at something in the world.", run = function() armInspect() end },
+}
+local BUTTON_SIZE, BUTTON_GAP = 22, 4
+
+local function layoutButtons()
+    if not bar then return end
+    bar:ClearAllPoints()
+    if db.style == "strip" then
+        bar:SetPoint("TOP", UIParent, "TOP", 0, -6)
+    else
+        bar:SetPoint("TOP", strip, "BOTTOM", 0, -2)
+    end
+    bar:SetShown(db.enabled and db.buttons)
+end
+
+local function createButtons()
+    bar = CreateFrame("Frame", "WoWLorebookButtons", UIParent)
+    bar:SetSize(#BUTTONS * BUTTON_SIZE + (#BUTTONS - 1) * BUTTON_GAP, BUTTON_SIZE)
+    bar:SetFrameStrata("MEDIUM")
+    for i, spec in ipairs(BUTTONS) do
+        local b = CreateFrame("Button", "WoWLorebookButton_" .. spec.key, bar)
+        b:SetSize(BUTTON_SIZE, BUTTON_SIZE)
+        b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (BUTTON_SIZE + BUTTON_GAP), 0)
+        local icon = b:CreateTexture(nil, "ARTWORK")
+        icon:SetAllPoints(b)
+        icon:SetTexture(spec.icon)
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+        b:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
+        local glow = b:CreateTexture(nil, "OVERLAY")
+        glow:SetAllPoints(b)
+        glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+        glow:SetBlendMode("ADD")
+        glow:Hide()
+        b.glow = glow
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnClick", function(_, mouse)
+            if mouse == "RightButton" then disarm(); return end
+            spec.run()
+        end)
+        b:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(spec.title)
+            if spec.hint then GameTooltip:AddLine(spec.hint, 1, 1, 1, true) end
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        buttons[spec.key] = b
+    end
+    layoutButtons()
 end
 
 ------------------------------------------------------------------------
@@ -290,6 +449,7 @@ local lastAutoSubzone
 frame:SetScript("OnUpdate", function(_, elapsed)
     if not db then return end
     updateNeedle()
+    watchArmed()
     elapsedSince = elapsedSince + elapsed
     if elapsedSince >= MOVEMENT_INTERVAL then
         elapsedSince = 0
@@ -306,6 +466,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
             if db[k] == nil then db[k] = v end
         end
         createStrip()
+        createButtons()
         refresh(true, true)
     elseif not db then
         return
@@ -317,7 +478,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
             trigger(P.MODE_LOCATION)
         end
     elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
-        layoutStrip()
+        layoutAll()
         refresh(false, true)
     elseif event == "PLAYER_ENTERING_WORLD" then
         refresh(true, true)
@@ -335,9 +496,23 @@ end
 ------------------------------------------------------------------------
 -- Slash commands
 ------------------------------------------------------------------------
-local function say(msg)
+say = function(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cffd4af37Lorebook:|r " .. msg)
 end
+
+layoutAll = function()
+    layoutStrip()
+    layoutButtons()
+end
+
+-- Key bindings (Bindings.xml): Key Bindings > AddOns > WoW Lorebook.
+BINDING_HEADER_WOWLOREBOOK = "WoW Lorebook"
+BINDING_NAME_WOWLOREBOOK_INSPECT = "Inspect what is under the cursor"
+BINDING_NAME_WOWLOREBOOK_LOCATION = "Lore of this place"
+BINDING_NAME_WOWLOREBOOK_NPC = "Lore of your target"
+function WoWLorebook_Inspect() if db then trigger(P.MODE_INSPECT) end end
+function WoWLorebook_Location() if db then trigger(P.MODE_LOCATION) end end
+function WoWLorebook_Npc() if db then npcCommand() end end
 
 SLASH_WOWLOREBOOK1 = "/lore"
 SlashCmdList.WOWLOREBOOK = function(input)
@@ -347,18 +522,17 @@ SlashCmdList.WOWLOREBOOK = function(input)
     elseif cmd == "loc" or cmd == "location" then
         trigger(P.MODE_LOCATION)
     elseif cmd == "npc" then
-        if state.npcId == 0 then say("Target an NPC first.") end
-        trigger(P.MODE_NPC)
+        npcCommand()
     elseif cmd == "show" or cmd == "hide" then
         db.enabled = (cmd == "show")
-        layoutStrip()
+        layoutAll()
         refresh(true, true)
         say("signal " .. (db.enabled and "shown" or "hidden"))
     elseif cmd == "style" then
         if rest == "compass" or rest == "strip" then
             db.style = rest
             if rest == "compass" and (db.cell or 2) < 2 then db.cell = 2 end
-            layoutStrip()
+            layoutAll()
             refresh(true, true)
             say("style " .. rest)
         else
@@ -375,14 +549,14 @@ SlashCmdList.WOWLOREBOOK = function(input)
         end
     elseif cmd == "reset" then
         db.compassX, db.compassY = nil, nil
-        layoutStrip()
+        layoutAll()
         refresh(false, true)
         say("compass back at the top centre")
     elseif cmd == "corner" then
         local c = rest:upper()
         if c == "TOPLEFT" or c == "TOPRIGHT" or c == "BOTTOMLEFT" or c == "BOTTOMRIGHT" then
             db.corner = c
-            layoutStrip()
+            layoutAll()
             refresh(false, true)
             say("corner " .. c .. (db.style == "strip" and "" or " (used by the strip style)"))
         else
@@ -393,12 +567,16 @@ SlashCmdList.WOWLOREBOOK = function(input)
         local lo = db.style == "strip" and 1 or 2
         if n and n >= lo and n <= 4 then
             db.cell = math.floor(n)
-            layoutStrip()
+            layoutAll()
             refresh(false, true)
             say("cell size " .. db.cell .. " px")
         else
             say("usage: /lore cell " .. lo .. "-4")
         end
+    elseif cmd == "buttons" then
+        db.buttons = not db.buttons
+        layoutButtons()
+        say("buttons " .. (db.buttons and "shown" or "hidden"))
     elseif cmd == "auto" then
         db.autoLocation = not db.autoLocation
         say("auto Location on subzone change " .. (db.autoLocation and "on" or "off"))
@@ -418,9 +596,9 @@ SlashCmdList.WOWLOREBOOK = function(input)
         say(("style %s cell %d %s; video gamma %s brightness %s contrast %s (the reader adjusts)"):format(
             db.style, db.cell, db.live and "live" or "events", cvar("Gamma"), cvar("Brightness"), cvar("Contrast")))
     else
-        say("/lore inspect | loc | npc | status | show | hide | style compass|strip | move | reset"
+        say("/lore inspect | loc | npc | status | show | hide | buttons | style compass|strip | move | reset"
             .. " | corner <c> | cell <n> | auto | live")
     end
 end
 
-ns.Core = { refresh = refresh, trigger = trigger, state = state, render = render }
+ns.Core = { refresh = refresh, trigger = trigger, state = state, render = render, armInspect = armInspect }

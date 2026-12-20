@@ -1,0 +1,276 @@
+{
+ "snippets": [
+  {
+   "id": "stv-flora-capital",
+   "about": "stv/flora",
+   "facets": [
+    "craft",
+    "ecology"
+   ],
+   "obscurity": 2,
+   "text": "More of the world's kingsblood, liferoot, goldthorn and fadeleaf is picked in Stranglethorn than anywhere else. Herbalists come a long way for this jungle.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kingsblood",
+    "https://warcraft.wiki.gg/wiki/Liferoot",
+    "https://warcraft.wiki.gg/wiki/Goldthorn",
+    "https://warcraft.wiki.gg/wiki/Fadeleaf"
+   ]
+  },
+  {
+   "id": "stv-kingsblood-moths",
+   "about": "stv/kingsblood",
+   "facets": [
+    "ecology"
+   ],
+   "obscurity": 3,
+   "text": "Crimson moths prefer kingsblood nectar to any other. Where the moths gather, the herb is never far away.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kingsblood"
+   ]
+  },
+  {
+   "id": "stv-kingsblood-ground",
+   "about": "stv/kingsblood",
+   "facets": [
+    "biology",
+    "craft"
+   ],
+   "obscurity": 2,
+   "text": "Kingsblood likes flat, open ground. Alchemists use it for strength and fire elixirs and for greater healing potions.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kingsblood"
+   ]
+  },
+  {
+   "id": "stv-liferoot-water",
+   "about": "stv/liferoot",
+   "facets": [
+    "biology",
+    "craft"
+   ],
+   "obscurity": 1,
+   "text": "Liferoot grows at the edges of lakes, rivers and pools of fresh water. It is the heart of many healing potions.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Liferoot"
+   ]
+  },
+  {
+   "id": "stv-liferoot-trolls",
+   "about": "stv/liferoot",
+   "facets": [
+    "craft",
+    "trade"
+   ],
+   "obscurity": 3,
+   "text": "Liferoot goes into the brew alchemists call Troll's Blood, and it sells well in Orgrimmar.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Liferoot"
+   ]
+  },
+  {
+   "id": "stv-goldthorn-hills",
+   "about": "stv/goldthorn",
+   "facets": [
+    "biology"
+   ],
+   "obscurity": 2,
+   "text": "Goldthorn grows on the tops of small hills. Untrained hands come away with only its stems.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Goldthorn"
+   ]
+  },
+  {
+   "id": "stv-goldthorn-tea",
+   "about": "stv/goldthorn",
+   "facets": [
+    "craft"
+   ],
+   "obscurity": 3,
+   "text": "Besides a dozen elixirs, goldthorn makes a tea.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Goldthorn"
+   ]
+  },
+  {
+   "id": "stv-fadeleaf-vines",
+   "about": "stv/fadeleaf",
+   "facets": [
+    "biology",
+    "hazard"
+   ],
+   "obscurity": 3,
+   "text": "Fadeleaf hides under bushes, and pea-coloured vines grow beside it. The vines are poisonous; they won't kill you, but touch them and you'll be sick.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Fadeleaf"
+   ]
+  },
+  {
+   "id": "stv-fadeleaf-invisible",
+   "about": "stv/fadeleaf",
+   "facets": [
+    "craft"
+   ],
+   "obscurity": 2,
+   "text": "Alchemists use fadeleaf for potions of invisibility and for elixirs that let you see what is hidden.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Fadeleaf"
+   ]
+  },
+  {
+   "id": "stv-khadgar-name",
+   "about": "stv/khadgars-whisker",
+   "facets": [
+    "naming"
+   ],
+   "obscurity": 2,
+   "text": "Khadgar's Whisker is named after Archmage Khadgar. Look for it near trees and other plants.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Khadgar%27s_Whisker"
+   ]
+  },
+  {
+   "id": "stv-lotus-ruins",
+   "about": "stv/purple-lotus",
+   "also": [
+    "stv/troll-tribes"
+   ],
+   "facets": [
+    "ecology",
+    "biology"
+   ],
+   "obscurity": 2,
+   "text": "Purple lotus favours old ruins; it is the commonest of the four kinds of lotus. Here it grows among the stones of the troll cities.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Purple_Lotus"
+   ],
+   "source_kind": "derivative",
+   "basis": "The Purple Lotus page says it grows around troll and other ruins (in Felwood) and grew in Stranglethorn and Zul'Gurub; tying the two together here is our reading."
+  },
+  {
+   "id": "stv-singing-crystals-unique",
+   "about": "stv/singing-crystals",
+   "also": [
+    "stv/venture-co"
+   ],
+   "facets": [
+    "trade"
+   ],
+   "obscurity": 2,
+   "text": "Singing crystals are found nowhere but Stranglethorn, which makes them very valuable to certain buyers. The Venture Company is digging up the hills to get them.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Venture_Company",
+    "https://warcraft.wiki.gg/wiki/Crystalvein_Mine"
+   ]
+  },
+  {
+   "id": "stv-singing-crystals-basilisks",
+   "about": "stv/singing-crystals",
+   "also": [
+    "stv/basilisks"
+   ],
+   "facets": [
+    "biology",
+    "hazard"
+   ],
+   "obscurity": 3,
+   "text": "The local basilisks eat these crystals, which is why their hides are so hard and why the mine is so hard to work.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Crystalvein_Mine"
+   ]
+  },
+  {
+   "id": "stv-giant-clam-pearls",
+   "about": "stv/giant-clam",
+   "facets": [
+    "rumor",
+    "trade"
+   ],
+   "obscurity": 2,
+   "text": "Divers say the giant clams of the reef sometimes hold blue pearls.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Vile_Reef"
+   ]
+  },
+  {
+   "id": "stv-altar-tides",
+   "about": "stv/altar-of-tides",
+   "also": [
+    "stv/stone-of-tides"
+   ],
+   "facets": [
+    "legend"
+   ],
+   "obscurity": 3,
+   "text": "Deep under the Vile Reef sits the Altar of the Tides, which old legend binds to the cursed Stone of the Tides.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stone_of_the_Tides",
+    "https://warcraft.wiki.gg/wiki/Vile_Reef"
+   ]
+  },
+  {
+   "id": "stv-bottles-note",
+   "about": "stv/bottles",
+   "also": [
+    "stv/jaguero"
+   ],
+   "facets": [
+    "rumor"
+   ],
+   "obscurity": 2,
+   "text": "Half-buried bottles wash up along these beaches. One of them holds a carefully folded note that has sent more than one reader to Jaguero Isle.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Jaguero_Isle"
+   ]
+  },
+  {
+   "id": "stv-minds-eye-kurzen",
+   "about": "stv/minds-eye",
+   "also": [
+    "stv/mai-zoth",
+    "stv/kurzen"
+   ],
+   "facets": [
+    "legend",
+    "hazard"
+   ],
+   "obscurity": 2,
+   "text": "The ogre mage Mai'Zoth used this relic to take over Colonel Kurzen's mind, and through him his men.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Mai%27Zoth",
+    "https://warcraft.wiki.gg/wiki/Kurzen%27s_Expedition"
+   ]
+  },
+  {
+   "id": "stv-minds-eye-soulstone",
+   "about": "stv/minds-eye",
+   "also": [
+    "stv/kinweelay",
+    "stv/yenniku"
+   ],
+   "facets": [
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "A Darkspear witch doctor wants the Mind's Eye to make a soul stone from it, to win back a captive troll's soul from Zanzil's potions.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Kin%27weelay"
+   ]
+  },
+  {
+   "id": "stv-naias-altar",
+   "about": "stv/altar-of-naias",
+   "also": [
+    "stv/bloodscalp"
+   ],
+   "facets": [
+    "belief",
+    "faction"
+   ],
+   "obscurity": 3,
+   "text": "The water elemental Naias is the mind behind the Bloodscalp magic. Some Bloodscalps carry totems written in Kalimag, the elemental tongue, that mark them as his allies and worthy to channel his power.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ]
+  }
+ ]
+}

@@ -236,6 +236,7 @@ def game_text_report(conn: sqlite3.Connection) -> dict[str, int]:
     sections = _count(conn, f"SELECT COUNT(*) FROM lore_entries WHERE {heads}",
                       *[f"%\n\n{s}\n%" for s in GAME_TEXT_SECTIONS])
     return {"tidbits": game_text_rows(conn),
+            "library snippets": _count(conn, "SELECT COUNT(*) FROM lib_snippets WHERE source_kind NOT IN ('wiki', 'derivative')"),
             "quest text": _count(conn, "SELECT COUNT(*) FROM quests WHERE text IS NOT NULL AND text != ''"),
             "objective labels": labels,
             "npc quotes": _count(conn, "SELECT COUNT(*) FROM npcs WHERE quotes_json IS NOT NULL AND quotes_json != '[]'"),

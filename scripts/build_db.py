@@ -2,7 +2,7 @@
 """Reproducible lore database build.
 
     scripts/fetch_sources.sh                       # once: pinned Questie/QuestieDB + JSON export
-    python scripts/build_db.py                     # Questie data + zones + seed lore + fact cards
+    python scripts/build_db.py                     # Questie data + zones + seed lore + fact cards + lore library
     python scripts/build_db.py --scrape            # also scrape every zone in data/seed/coverage.json
     python scripts/build_db.py --scrape --sets test
     python scripts/build_db.py --scrape --zones "Redridge Mountains" "Elwynn Forest"
@@ -30,6 +30,7 @@ from lorebook.ingest.coverage import add_extra_subzones, load_coverage  # noqa: 
 from lorebook.ingest.questie import ingest_entities, ingest_zones  # noqa: E402
 from lorebook.ingest.seed import ingest_seed  # noqa: E402
 from lorebook.ingest import tidbits  # noqa: E402
+from lorebook.ingest.library import index_hover_names, load_library  # noqa: E402
 
 
 def main() -> int:
@@ -49,6 +50,7 @@ def main() -> int:
     ap.add_argument("--wiki-mode", choices=["html", "api"], default="html",
                     help="html: article pages (allowed by warcraft.wiki.gg robots.txt); api: MediaWiki API")
     ap.add_argument("--delay", type=float, default=1.5, help="seconds between wiki requests")
+    ap.add_argument("--lore", type=Path, default=ROOT / "data" / "lore", help="the lore library (docs/lore-library.md)")
     ap.add_argument("--tidbits", type=Path, default=ROOT / "data" / "seed" / "tidbits.json")
     ap.add_argument("--local-tidbits", type=Path, default=ROOT / "data" / "local" / "tidbits.json",
                     help="with --local: hand-written tidbits drawn from game text, kept out of git (optional)")
@@ -91,6 +93,16 @@ def main() -> int:
 
     cards, unmatched = ingest_cards(conn, args.cards)
     print(f"fact cards: {cards} rows" + (f", unmatched: {unmatched}" if unmatched else ""))
+
+    lib = load_library(conn, args.lore)
+    print(f"lore library: {lib.entities} entities, {lib.snippets} snippets, {lib.npcs} NPCs, {lib.names} names"
+          f" ({', '.join(lib.zones) or 'no zones'})")
+    for w in lib.warnings:
+        print(f"  warning: {w}")
+    if lib.problems:
+        print("lore library problems:\n  " + "\n  ".join(lib.problems), file=sys.stderr)
+        return 1
+    print(f"hover names: {index_hover_names(conn)}")
 
     seed_tidbits = tidbits.load_seed(args.tidbits)
     written, _, unresolved = tidbits.ingest(conn, seed_tidbits + rpg_rows, local=False)

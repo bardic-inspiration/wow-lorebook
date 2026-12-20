@@ -104,8 +104,6 @@ where the sources live.
 
 - **Quest log overlay:** fold it into the journal as a "Nearby" page, or drop it; the game has a
   quest log (open question).
-- **NPC prompt:** a dark one-line box styled like the chat edit box, bottom centre where the
-  narration will appear.
 - **Bio editor:** parchment, same frame as the journal.
 
 ### Type

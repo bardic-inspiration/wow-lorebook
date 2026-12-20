@@ -1,8 +1,8 @@
 ## Interface: 16001, 11508
 ## Title: WoW Lorebook
-## Notes: Read-only state broadcaster for the Lorebook companion app (compass or pixel strip).
+## Notes: Read-only state broadcaster for the Lorebook companion app (compass or pixel strip), with Location, NPC and Inspect buttons.
 ## Author: Reif
-## Version: 0.2.0
+## Version: 0.3.0
 ## SavedVariables: WoWLorebookDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 

@@ -6,8 +6,63 @@ import pytest
 
 from lorebook.db import connect
 from lorebook.ingest.cards import ingest_cards
+from lorebook.ingest.library import index_hover_names, load_library
 from lorebook.ingest.questie import ingest_entities, ingest_zones
 from lorebook.ingest.seed import ingest_seed
+
+
+W = "https://warcraft.wiki.gg/wiki/"
+
+
+def snip(id, about, facets, text, ob=2, **kw):
+    return {"id": id, "about": about, "facets": facets, "obscurity": ob, "text": text,
+            "sources": [W + id.title()], **kw}
+
+
+# A small lore library for Redridge (the test zone): a place tree, an NPC, a group, a plant and an
+# object found only in Lakeshire. Lakeshire's own snippets, then the zone's, cover Location.
+REDRIDGE_ENTITIES = {"zone": "Redridge Mountains", "entities": [
+    {"id": "rr", "kind": "place", "name": "Redridge Mountains", "area": "Redridge Mountains", "summary": "Red hills."},
+    {"id": "rr/lakeshire", "kind": "place", "name": "Lakeshire", "area": "Lakeshire", "parent": "rr",
+     "summary": "A lake town.", "related": [{"to": "rr/marris", "rel": "guarded by"}]},
+    {"id": "rr/bridge", "kind": "structure", "name": "The Lakeshire bridge", "parent": "rr/lakeshire",
+     "where": ["Lakeshire"], "summary": "A long stone bridge."},
+    {"id": "rr/marris", "kind": "person", "name": "Marshal Marris", "parent": "rr/lakeshire",
+     "npcs": ["Marshal Marris"], "summary": "Lakeshire's marshal."},
+    {"id": "rr/blackrock", "kind": "group", "name": "The Blackrock orcs", "parent": "rr",
+     "npcs": ["Blackrock Outrunner"], "summary": "Orcs of the hills.", "related": [{"to": "rr/marris", "rel": "foe of"}]},
+    {"id": "rr/flora", "kind": "topic", "name": "Redridge plants", "parent": "rr", "summary": "Hill plants."},
+    {"id": "rr/peacebloom", "kind": "plant", "name": "Peacebloom", "parent": "rr/flora", "aliases": ["Peacebloom"],
+     "summary": "A white flower."},
+    {"id": "rr/earthroot", "kind": "plant", "name": "Earthroot", "parent": "rr/flora", "aliases": ["Earthroot"],
+     "summary": "A tough root."},
+]}
+REDRIDGE_SNIPPETS = {"snippets": [
+    snip("rr-hills", "rr", ["geography"], "The hills here are red because of iron in the soil, the test says.", 1),
+    snip("rr-war", "rr", ["history"], "Orcs held these hills in the Second War, and their camps are still here.", 2),
+    snip("ls-history", "rr/lakeshire", ["history"], "Lakeshire was rebuilt twice after the orcs burned it down.", 2),
+    snip("ls-legend", "rr/lakeshire", ["legend"], "They say the lake has no bottom, and the fishermen agree.", 3),
+    snip("ls-trade", "rr/lakeshire", ["trade"], "Lakeshire lives on fish and on the stone it sends downriver.", 1),
+    snip("bridge-fell", "rr/bridge", ["history"], "The bridge fell once, and the town still argues over who paid for it.", 3),
+    snip("marris-old", "rr/marris", ["history", "faction"], "Marris has kept the watch here longer than anyone alive.", 2),
+    snip("marris-rumor", "rr/marris", ["rumor"], "People say Marris sleeps in his armour, just in case.", 3),
+    snip("blackrock-camps", "rr/blackrock", ["faction"], "The Blackrock camps in the hills answer to a chief far away.", 2,
+         also=["rr/marris"]),
+    snip("peace-bees", "rr/peacebloom", ["biology"], "Peacebloom opens at dawn and the bees know it.", 2),
+    snip("peace-tea", "rr/peacebloom", ["craft"], "Peacebloom makes a weak calming tea, the herbalists say.", 1),
+    snip("earth-deep", "rr/earthroot", ["biology"], "Earthroot goes down further than a spade does.", 2),
+    snip("flora-hills", "rr/flora", ["ecology"], "Redridge plants like the thin red soil better than you would think.", 2),
+    snip("ls-derived", "rr/lakeshire", ["belief"], "The townsfolk keep a candle for the bridge builders, by our reading.", 3,
+         source_kind="derivative", basis="the Lakeshire page's history of the bridge"),
+]}
+
+
+def write_library(root: Path) -> Path:
+    zone = root / "redridge-mountains"
+    (zone / "snippets").mkdir(parents=True, exist_ok=True)
+    (zone / "entities.json").write_text(json.dumps(REDRIDGE_ENTITIES))
+    (zone / "snippets" / "all.json").write_text(json.dumps(REDRIDGE_SNIPPETS))
+    return root
 
 
 def L(*values):
@@ -85,6 +140,9 @@ def db_path(tmp_path: Path, build_dir: Path) -> Path:
     (tmp_path / "cards.json").write_text(json.dumps(cards))
     written, unmatched = ingest_cards(conn, tmp_path / "cards.json")
     assert written == 3 and not unmatched
+    res = load_library(conn, write_library(tmp_path / "lore"))
+    assert not res.problems and not res.warnings, res.problems + res.warnings
+    index_hover_names(conn)
     conn.close()
     return path
 

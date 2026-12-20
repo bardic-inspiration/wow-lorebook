@@ -285,17 +285,16 @@ def test_real_cards_ingest_into_test_database(db_path):
 def test_bench_against_mock(db_path, tmp_path, capsys):
     from lorebook import bench
 
-    with MockLLM("The lake is calm. The bridge is broken. Smoke rises", delay=0.0) as m:
+    with MockLLM(delay=0.0) as m:
         out = tmp_path / "b.json"
         rc = bench.main(["--url", m.url, "--vision-url", m.url, "--db", str(db_path), "--runs", "2",
                          "--label", "mock", "--json", str(out), "--warm"])
         assert rc == 0
         res = json.loads(out.read_text())
-        # NPC 344 isn't in the test data; Inspect sends a new screenshot each time, so it has no warm row
-        assert set(res["modes"]) == {"location", "location+warm", "npc-greet", "npc-greet+warm", "inspect"}
-        loc = res["modes"]["location"]
-        assert loc["tokens"] == 10 and loc["words"] == 8 and loc["prompt_tokens"] > 0
-        assert all(r["text"] == "The lake is calm. The bridge is broken." for r in loc["runs"])
-        assert m.requests[0]["cache_prompt"] is False and m.requests[0]["max_tokens"] == 100
+        assert set(res["modes"]) == {"location", "npc", "named", "named+warm", "look", "look+warm"}
+        assert res["modes"]["location"]["total_s"] < 1  # the library, no model
+        named = res["modes"]["named"]
+        assert named["prompt_tokens"] > 0 and json.loads(named["text"])["kind"] == "unknown"
+        assert m.requests[0]["cache_prompt"] is False and m.requests[0]["max_tokens"] == 80
+        assert m.requests[0]["response_format"]["type"] == "json_schema"
         assert [r["cache_prompt"] for r in m.requests[2:5]] == [True, True, True]  # prime + 2 warm runs
-    assert "first token" in capsys.readouterr().out

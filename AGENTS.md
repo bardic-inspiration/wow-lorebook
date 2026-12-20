@@ -120,7 +120,7 @@ for a large change or a spike, and you merge it yourself (squash merge).
 | Install | `sudo apt-get install lua5.1` (or any Lua 5.1), then `pip install -e "./companion[dev]"` |
 | **Check — the gate** | `scripts/check.sh` |
 | Run one test, or a few | `cd companion && python -m pytest -q -k <name>` (addon: `lua5.1 addon/tests/test_addon.lua`) |
-| Run the project | `cd companion && python -m lorebook.app` (no game or model: `--demo location` with `python -m lorebook.mockllm` running) |
+| Run the project | `cd companion && python -m lorebook.app` (no game or model: `--demo location`; `--demo look` with `python -m lorebook.mockllm` running) |
 
 `check` runs everything a change must pass — lint, format check, typecheck,
 tests, whatever the stack has — and never modifies files. Run it before

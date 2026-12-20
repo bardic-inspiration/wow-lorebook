@@ -429,7 +429,7 @@ class Wizard:
             if not Path(self.cfg.db_path).exists():
                 self.con.say(f"Can't run the demo: no database at {self.cfg.db_path}.")
             return 1
-        self.con.say("Narrating Lakeshire; the panel shows at the bottom of the screen and closes when it fades.")
+        self.con.say("Showing Nesingwary's Expedition from the lore library; the panel shows at the bottom of the screen and closes when it fades.")
         return self.run_logged(self.companion_cmd("--demo", "location", "--once"), "demo")
 
     def check(self) -> int:

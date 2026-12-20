@@ -1,39 +1,30 @@
-"""Fact picking and prompt templates for the three modes (see SPEC.md "Narration").
+"""What the overlay shows for each mode, assembled from the lore library with no model call
+(SPEC.md "Companion"; docs/lore-library.md).
 
-Location (text): where am I? Subzone and zone fact cards, nearby quest objectives, the bio.
-NPC (text):      talk to the target. Its fact card, quests between you, two quotes, the player's line.
-Inspect (VLM):   what is under the cursor? Place facts plus a tight and a wide screenshot crop.
+Location: a snippet about this place (or the nearest broader one) and an aside about something
+          found here, plus a line on quests close by.
+NPC:      a snippet about the target, or about what it belongs to.
+Inspect:  what the cursor is on: the hovered creature or named object straight from the library;
+          anything else goes through the inspect query (lorebook.inspectq) first, which only names
+          what it sees, and then the library.
+
+Zones the library doesn't cover yet show their deepest tidbit and fact-card lines instead.
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass, field
 
-import numpy as np
-
-from . import bio as biomod
 from . import facts as F
 from . import tidbitpick as T
 from .db import LoreDB
-from .protocol import GameState, Mode
+from .library import (ASIDE_FACETS, LOCAL_TIERS, LOCATION_FACETS, NPC_FACETS, Library, Pick, PlaceRef, Query,
+                      default_facets)
+from .protocol import GameState, Mode, hover_hash
 
-SYSTEM = (
-    "You are the Lorebook, a narrator for a player in World of Warcraft: Forever, a Classic-era Azeroth "
-    "(the time of the original game, before later expansions). {voice} Write plain, vivid prose. "
-    "Use only the facts you are given and what a traveller could see or hear; do not invent names, "
-    "events or game mechanics. Never mention facts, notes, prompts or that you are an AI."
-)
-VOICE_NARRATOR = "Speak to the player in second person."
-VOICE_CHARACTER = "Speak as the named character, in first person."
-MAX_FACTS = 8
-REPLY_TOKENS = 100  # 2 or 3 short sentences; a reply cut off mid-sentence is trimmed
 
 @dataclass
-class Place:
-    zone_area: int | None = None
+class Place(PlaceRef):
     zone_name: str = ""
-    subzone_area: int | None = None
     subzone_name: str = ""
     in_instance: bool = False
 
@@ -45,26 +36,15 @@ class Place:
 
 
 @dataclass
-class Prompt:
+class Narration:
     mode: Mode
     title: str
-    messages: list[dict]
-    vision: bool = False
+    text: str = ""
     sources: list[str] = field(default_factory=list)
-    note: str = ""  # shown instead of calling the model when set (e.g. target hidden)
-    fallback: str = ""  # the picked facts as plain text, shown if the model is slow or down
-    facts: list[str] = field(default_factory=list)
-    max_tokens: int = REPLY_TOKENS  # the reply's budget; an endpoint's max_tokens can only lower it
-    tidbit_id: str = ""  # the tidbit woven in, marked seen once the narration is shown
-
-    @property
-    def cache_key(self) -> str:
-        """Same messages, same answer: text prompts are cached by their content. Vision prompts
-        carry a fresh screenshot, so they never are."""
-        if self.vision or self.note or not self.messages:
-            return ""
-        blob = json.dumps([self.mode.value, self.messages], sort_keys=True, ensure_ascii=False)
-        return hashlib.sha1(blob.encode()).hexdigest()
+    note: str = ""          # footer line, e.g. "The lorebook knows little of this place yet."
+    shown: list[str] = field(default_factory=list)  # snippet and tidbit IDs, marked seen when shown
+    facts: list[str] = field(default_factory=list)  # for the journal: what a derivative snippet rests on
+    picks: list[Pick] = field(default_factory=list)
 
 
 def resolve_place(db: LoreDB, state: GameState) -> Place:
@@ -91,84 +71,48 @@ def resolve_place(db: LoreDB, state: GameState) -> Place:
     return p
 
 
-def _bullets(lines: list[str]) -> str:
-    return "\n".join(f"- {x}" for x in lines)
+def nearby_line(db: LoreDB, state: GameState, place: Place, radius: float) -> str:
+    """One line on the player's quests close by, or ''."""
+    if state.player_x is None or place.zone_area is None or not state.quests:
+        return ""
+    near = db.quests_near(state.quests, place.zone_area, state.player_x * 100, state.player_y * 100, radius=radius)
+    if not near:
+        return ""
+    q, label, _ = near[0]
+    if label == "quest giver":
+        return f"Close by: the quest giver for \u201c{q['title']}\u201d."
+    if label == "turn-in":
+        return f"Close by: where you hand in \u201c{q['title']}\u201d."
+    return f"Close by, for \u201c{q['title']}\u201d: {label.rstrip('.')}."
 
 
-class ContextBuilder:
-    """Picks facts by a fixed priority and fills a short prompt template. The model only turns
-    the facts into two or three sentences of prose."""
+def _join(picks: list[Pick]) -> tuple[str, list[str], list[str], list[str]]:
+    """(text, sources, shown IDs, journal notes) for picked snippets."""
+    text = "\n\n".join(p.snippet.text for p in picks)
+    sources = list(dict.fromkeys(u for p in picks for u in p.snippet.sources))
+    notes = [f"Our own reading, drawn from: {p.snippet.basis}" for p in picks if p.snippet.source_kind == "derivative"]
+    notes += [f"Hearsay from the RPG: {p.snippet.text[:60]}\u2026" for p in picks if p.snippet.era == "rpg"]
+    return text, sources, [p.snippet.id for p in picks], notes
 
-    def __init__(self, db: LoreDB, bio_text: str = "", radius: float = 6.0, seen: T.SeenList | None = None):
+
+class Narrator:
+    def __init__(self, db: LoreDB, library: Library | None = None, seen: T.SeenList | None = None,
+                 radius: float = 6.0):
         self.db = db
-        self.bio = biomod.for_prompt(bio_text)
-        self.radius = radius
+        self.lib = library if library is not None else Library.from_conn(db.conn)
         self.seen = seen
+        self.radius = radius
 
-    # ---- pieces ----------------------------------------------------------------------------
-    def place_cards(self, place: Place) -> tuple[F.Card | None, F.Card | None]:
-        """(subzone card, zone or dungeon card); either can be None."""
-        sub = None
-        if place.subzone_area is not None and place.subzone_area != place.zone_area:
-            sub = F.place_card(self.db, place.subzone_area, place.subzone_name, ("subzone",), place.zone_name)
-        zone = F.place_card(self.db, place.zone_area, place.zone_name, ("dungeon", "zone"))
-        return sub, zone
+    # ---- shared -----------------------------------------------------------------------------
+    def _narration(self, mode: Mode, title: str, picks: list[Pick], extra: str = "", note: str = "") -> Narration:
+        text, sources, shown, notes = _join(picks)
+        if extra:
+            text = f"{text}\n\n{extra}" if text else extra
+        return Narration(mode, title, text, sources, note, shown, notes, picks)
 
-    def nearby(self, state: GameState, place: Place) -> list[str]:
-        if state.player_x is None or place.zone_area is None or not state.quests:
-            return []
-        near = self.db.quests_near(state.quests, place.zone_area, state.player_x * 100, state.player_y * 100,
-                                   radius=self.radius)
-        by_label: dict[str, list[str]] = {}
-        for q, label, _ in near:
-            by_label.setdefault(label, []).append(f"\"{q['title']}\"")
-        out = []
-        for label, titles in list(by_label.items())[:2]:
-            quests = " and ".join(titles[:2])
-            if label in ("quest giver", "turn-in"):
-                what = "the quest giver" if label == "quest giver" else "where you hand in"
-                out.append(f"Close by: {what} for {quests}.")
-            else:
-                out.append(f"Close by, for {quests}: {label.rstrip('.')}.")
-        return out
-
-    def place_facts(self, place: Place, nearby: list[str], limit: int = MAX_FACTS) -> tuple[list[str], list[str], list[str]]:
-        """Fixed priority: subzone identity and facts, nearby quest objectives, zone identity and
-        facts, then a hook. Returns (facts, mood words, sources)."""
-        sub, zone = self.place_cards(place)
-        facts: list[str] = [sub.identity, *sub.facts[:3]] if sub else []
-        facts += nearby[:2]
-        if zone:
-            facts.append(zone.identity)
-        hook = (sub.hook if sub else "") or (zone.hook if zone else "")
-        if zone:
-            room = limit - len(facts) - (1 if hook else 0)
-            facts += zone.facts[:max(0, min(room, 2 if sub else 4))]
-        if hook:
-            facts.append(hook)
-        mood = (sub.mood if sub and sub.mood else zone.mood if zone else [])[:3]
-        sources = [u for c in (sub, zone) if c for u in c.sources[:1]]
-        return list(dict.fromkeys(facts))[:limit], mood, sources
-
-    def _messages(self, voice: str, user: str, images: list[dict] | None = None) -> list[dict]:
-        content: list[dict] | str = user
-        if images:
-            content = [{"type": "text", "text": user}, *images]
-        return [{"role": "system", "content": SYSTEM.format(voice=voice)}, {"role": "user", "content": content}]
-
-    def _bio_line(self) -> str:
-        if not self.bio:
-            return ""
-        one = " ".join(self.bio.split())
-        return "\nThe player's character: " + (one if len(one) <= 200 else one[:200].rsplit(" ", 1)[0] + "…")
-
-    @staticmethod
-    def _fallback(facts: list[str], tidbit: T.Tidbit | None = None) -> str:
-        lines = facts[:4] + [tidbit.plain()] if tidbit else facts[:5]
-        return "\n".join(f"• {x}" for x in lines)
-
-    def tidbit(self, state: GameState, place: Place, npc_id: int | None = None) -> T.Tidbit | None:
-        """At most one tidbit: the NPC's (NPC chat), then the subzone's, then the zone's (Location)."""
+    def _stopgap(self, mode: Mode, title: str, place: Place, npc_id: int | None = None, extra: str = "",
+                 npc=None, quests: tuple[int, ...] = ()) -> Narration:
+        """No library here yet: the deepest unseen tidbit, else a fact card's lines."""
         levels: list[tuple[str, tuple[str, ...], int | None]] = []
         if npc_id:
             levels.append(("npc", ("npc",), npc_id))
@@ -176,78 +120,95 @@ class ContextBuilder:
             levels.append(("place", ("subzone",), place.subzone_area))
         if not npc_id:
             levels.append(("place", ("zone", "dungeon"), place.zone_area))
-        return T.pick(self.db, levels, state.quests, self.seen)
+        tid = T.pick(self.db, levels, quests, self.seen)
+        lines, sources, shown = [], [], []
+        if tid:
+            lines.append(tid.plain())
+            sources.append(tid.source_url)
+            shown.append(tid.id)
+        if not lines:
+            card = None
+            if npc is not None:
+                card = F.npc_card(self.db, npc)
+            elif place.subzone_area is not None and place.subzone_area != place.zone_area:
+                card = F.place_card(self.db, place.subzone_area, place.subzone_name, ("subzone",), place.zone_name)
+            if card is None and npc is None:
+                card = F.place_card(self.db, place.zone_area, place.zone_name, ("dungeon", "zone"))
+            if card is not None:
+                lines.append(" ".join([card.identity, *card.facts[:2]]))
+                sources += card.sources[:1]
+        if not lines:
+            lines.append(f"The lorebook knows little of {place.label} yet." if npc is None
+                         else "The lorebook knows little of them yet.")
+        if extra:
+            lines.append(extra)
+        return Narration(mode, title, "\n\n".join(lines), [s for s in sources if s], "", shown)
 
-    @staticmethod
-    def _sources(sources: list[str], tidbit: T.Tidbit | None) -> list[str]:
-        return list(dict.fromkeys(sources + ([tidbit.source_url] if tidbit and tidbit.source_url else [])))
-
-    # ---- modes ----------------------------------------------------------------------------
-    def location(self, state: GameState) -> Prompt:
+    # ---- modes ------------------------------------------------------------------------------
+    def location(self, state: GameState) -> Narration:
         place = resolve_place(self.db, state)
-        tid = self.tidbit(state, place)
-        facts, mood, sources = self.place_facts(place, self.nearby(state, place), MAX_FACTS - (1 if tid else 0))
-        if not facts:
-            facts = [f"{place.label}, a place the lorebook knows little about."]
-        where = place.label + (" (inside a dungeon)" if place.in_instance else "")
-        user = (f"Place: {where}"
-                + (f"\nMood: {', '.join(mood)}" if mood else "")
-                + f"\nFacts:\n{_bullets(facts)}"
-                + (f"\n{tid.line('narrator')}" if tid else "")
-                + self._bio_line()
-                + "\n\nThe player has just arrived. In 2 or 3 short sentences (under 60 words), tell them what they see and "
-                  "what this place is, using a few of the facts. If a quest is close by, end with a hint of it.")
-        return Prompt(Mode.LOCATION, place.label, self._messages(VOICE_NARRATOR, user),
-                      sources=self._sources(sources, tid), fallback=self._fallback(facts, tid), facts=facts,
-                      tidbit_id=tid.id if tid else "")
+        near = nearby_line(self.db, state, place, self.radius)
+        title = place.label + (" (dungeon)" if place.in_instance and place.subzone_name else "")
+        pe = self.lib.place_entity(place)
+        if pe is None:
+            return self._stopgap(Mode.LOCATION, title, place, extra=near, quests=state.quests)
+        first = self.lib.pick(Query(pe.id, facets=LOCATION_FACETS), place, self.seen)
+        picks = [first] if first else []
+        if first:
+            aside = self.lib.pick(Query(pe.id, facets=ASIDE_FACETS), place, self.seen, exclude=[first.snippet.id],
+                                  tiers=LOCAL_TIERS, repeat=False)
+            if aside:
+                picks.append(aside)
+        return self._narration(Mode.LOCATION, title, picks, near)
 
-    def npc(self, state: GameState, player_line: str = "",
-            history: list[tuple[str, str]] | None = None) -> Prompt:
+    def npc(self, state: GameState) -> Narration:
         if state.target_hidden or not state.npc_id:
             why = ("You cannot make out who that is right now." if state.target_hidden
-                   else "Target a non-player character first, then use /lore npc.")
-            return Prompt(Mode.NPC, "No one to speak with", [], note=why)
+                   else "Target a non-player character first, then press the NPC button.")
+            return Narration(Mode.NPC, "No one to speak of", note=why, text=why)
         n = self.db.npc(state.npc_id)
         if n is None:
-            return Prompt(Mode.NPC, f"Unknown NPC #{state.npc_id}", [],
-                          note="This character is not in the lorebook yet.")
+            return Narration(Mode.NPC, f"Unknown NPC #{state.npc_id}", "This character is not in the lorebook yet.")
         place = resolve_place(self.db, state)
-        card = F.npc_card(self.db, n)
-        starts = set(json.loads(n["quest_starts_json"] or "[]"))
-        ends = set(json.loads(n["quest_ends_json"] or "[]"))
-        mine = [q for q in state.quests if q in starts or q in ends]
-        offered = sorted(q for q in starts if q not in state.quests)[:2]
-        qlines = [f"The player is on {F.quest_line(q)}" + (" (they hand it in to you)" if q["quest_id"] in ends else "")
-                  for q in self.db.quests(mine)[:2]]
-        qlines += [f"You can give the quest {F.quest_line(q)}" for q in self.db.quests(offered)][:max(0, 2 - len(qlines))]
-        facts = list(dict.fromkeys([*card.facts[:4], *qlines, *([card.hook] if card.hook else [])]))[:6]
-        said = F.quotes(n)
-        tid = self.tidbit(state, place, n["npc_id"])
-        line = player_line.strip() or "(The player approaches and waits for you to speak.)"
-        user = (f"You are {card.name}" + (f" <{n['subname']}>" if n["subname"] and card.origin == "authored" else "")
-                + f". {card.identity}\nWhere: {place.label}"
-                + (f"\nFacts:\n{_bullets(facts)}" if facts else "")
-                + ("\nThings you have said (your voice):\n" + _bullets([f'"{q}"' for q in said]) if said else "")
-                + (f"\n{tid.line('character')}" if tid else "")
-                + self._bio_line()
-                + ("\n\nEarlier in this conversation:\n" + "\n".join(
-                    f"Player: {a}\nYou: {b}" for a, b in (history or [])[-2:]) if history else "")
-                + f"\n\nThe player says: {line}\nAnswer in character in 2 or 3 short sentences (under 60 words).")
-        return Prompt(Mode.NPC, n["name"], self._messages(VOICE_CHARACTER, user),
-                      sources=self._sources(card.sources[:1], tid),
-                      fallback=self._fallback([card.identity, *card.facts], tid), facts=[card.identity, *facts],
-                      tidbit_id=tid.id if tid else "")
+        title = n["name"]
+        e = self.lib.entity_for_npc(n["npc_id"])
+        if e is None:
+            return self._stopgap(Mode.NPC, title, place, n["npc_id"], npc=n, quests=state.quests)
+        pick = self.lib.pick(Query(e.id, facets=NPC_FACETS), place, self.seen)
+        return self._narration(Mode.NPC, title, [pick] if pick else [])
 
-    def inspect(self, state: GameState, tight: np.ndarray, wide: np.ndarray) -> Prompt:
-        from .llm import image_part
+    def inspect_target(self, state: GameState) -> tuple[Place, object | None, str]:
+        """(place, the library entity for what the cursor is on or None, its name if known).
 
+        A hovered creature comes with its NPC ID and a hash of its name; an object only with the
+        hash. With nothing hovered the NPC ID is the target's."""
         place = resolve_place(self.db, state)
-        facts, _, sources = self.place_facts(place, [], limit=5)
-        user = (f"Place: {place.label}\nFacts:\n{_bullets(facts) if facts else '- (none)'}" + self._bio_line()
-                + "\n\nThe player points at something on their screen. The first image is a close crop centred "
-                  "on it; the second shows the wider view. In 2 short sentences (under 45 words), say what they are looking at and "
-                  "what it means here. Ignore health bars, nameplates, chat and action bars.")
-        images = [image_part(tight, 768), image_part(wide, 1024)]
-        return Prompt(Mode.INSPECT, f"Looking closer: {place.label}",
-                      self._messages(VOICE_NARRATOR, user, images), vision=True, sources=sources,
-                      fallback=self._fallback(facts), facts=facts)
+        npc = self.db.npc(state.npc_id) if state.npc_id else None
+        hovered_npc = npc is not None and state.hover_hash and hover_hash(npc["name"]) == state.hover_hash
+        name = ""
+        if npc is not None and (hovered_npc or not state.hover_hash):
+            name = npc["name"]
+            e = self.lib.entity_for_npc(npc["npc_id"])
+            if e is not None:
+                return place, e, name
+        if state.hover_hash:
+            e = self.lib.entity_for_hover(state.hover_hash, place)
+            if e is not None:
+                return place, e, name or e.name
+            name = name if hovered_npc else (self.db.hover_name(state.hover_hash) or name)
+        return place, None, name
+
+    def inspect(self, state: GameState, query: Query, name: str = "", note: str = "") -> Narration:
+        """Inspect from a query: the library entity, or the kind of thing seen and the place."""
+        place = resolve_place(self.db, state)
+        e = self.lib.entities.get(query.entity) if query.entity else None
+        if not query.facets:
+            query = Query(query.entity, query.kind, default_facets(e.kind if e else query.kind), query.what)
+        what = (e.name if e else "") or name or query.what
+        title = f"Looking closer: {what}" if what else f"Looking closer: {place.label}"
+        if not self.lib.has_zone(place.zone_area):
+            out = self._stopgap(Mode.INSPECT, title, place, quests=state.quests)
+            out.note = note
+            return out
+        pick = self.lib.pick(query, place, self.seen)
+        return self._narration(Mode.INSPECT, title, [pick] if pick else [], note=note)
