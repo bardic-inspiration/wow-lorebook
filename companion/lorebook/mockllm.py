@@ -7,7 +7,10 @@ token: replies stop at max_tokens, and the last chunk carries llama-server-style
 are kept in `MockLLM.requests` so tests can inspect the prompts. `first_delay` holds back the first
 word, like a model still reading a long prompt. `thinking` streams that many words of
 reasoning_content first, from the same max_tokens budget, unless the request turns thinking off
-with chat_template_kwargs and `honor_kwargs` is true (as llama-server does with --jinja)."""
+with chat_template_kwargs and `honor_kwargs` is true (as llama-server does with --jinja).
+
+A request held to a JSON schema (`response_format`, the inspect query) gets a JSON answer instead,
+unless `reply` was given: the schema's first subject, as a stand-in for a model that recognised it."""
 from __future__ import annotations
 
 import argparse
@@ -20,8 +23,19 @@ DEFAULT_REPLY = ("The town sits quiet on the lake's edge, its red roofs bright a
                  "Guards watch the bridge, and somewhere to the north smoke rises from an orc camp.")
 
 
+def schema_reply(body: dict) -> str:
+    """The canned prose, or for a request held to a JSON schema a matching object."""
+    fmt = body.get("response_format") or {}
+    schema = (fmt.get("json_schema") or {}).get("schema") or fmt.get("schema")
+    if not schema:
+        return DEFAULT_REPLY
+    props = schema.get("properties", {})
+    subjects = props.get("subject", {}).get("enum", ["none"])
+    return json.dumps({"subject": subjects[0], "kind": "unknown", "facets": ["history"], "what": "something old"})
+
+
 class MockLLM:
-    def __init__(self, reply: str = DEFAULT_REPLY, port: int = 0, delay: float = 0.0, status: int = 200,
+    def __init__(self, reply: str | None = None, port: int = 0, delay: float = 0.0, status: int = 200,
                  first_delay: float = 0.0, thinking: int = 0, honor_kwargs: bool = True):
         self.reply = reply
         self.delay = delay
@@ -54,7 +68,8 @@ class MockLLM:
                 if outer.honor_kwargs and (body.get("chat_template_kwargs") or {}).get("enable_thinking") is False:
                     think = 0
                 thought = ["hmm "] * min(think, budget)
-                words = [w + " " for w in outer.reply.split(" ")][:budget - len(thought)]
+                reply = outer.reply if outer.reply is not None else schema_reply(body)
+                words = [w + " " for w in reply.split(" ")][:budget - len(thought)]
                 if words:
                     words[-1] = words[-1].rstrip()
                 prompt_n = sum(len(c if isinstance(c, str) else " ".join(p.get("text", "") for p in c))

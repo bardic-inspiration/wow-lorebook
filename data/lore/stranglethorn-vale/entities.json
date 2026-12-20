@@ -1,0 +1,1463 @@
+{
+ "zone": "Stranglethorn Vale",
+ "entities": [
+  {
+   "id": "stv",
+   "kind": "place",
+   "name": "Stranglethorn Vale",
+   "area": "Stranglethorn Vale",
+   "summary": "A vast jungle at the southern tip of the Eastern Kingdoms, once the heart of the Gurubashi trolls."
+  },
+  {
+   "id": "stv/gurubashi-empire",
+   "kind": "topic",
+   "name": "The Gurubashi Empire",
+   "parent": "stv",
+   "summary": "The troll empire that ruled the vale from Zul'Gurub until its civil war."
+  },
+  {
+   "id": "stv/hakkar",
+   "kind": "topic",
+   "name": "Hakkar the Soulflayer",
+   "parent": "stv/gurubashi-empire",
+   "summary": "The blood god whose worship tore the Gurubashi Empire apart."
+  },
+  {
+   "id": "stv/stone-of-tides",
+   "kind": "topic",
+   "name": "The Stone of the Tides",
+   "parent": "stv/gurubashi-empire",
+   "summary": "A cursed blue stone of Gurubashi legend that commands water."
+  },
+  {
+   "id": "stv/old-wars",
+   "kind": "topic",
+   "name": "Stranglethorn in the wars",
+   "parent": "stv",
+   "summary": "Orc and human expeditions that came to grief in the jungle."
+  },
+  {
+   "id": "stv/vale-humans",
+   "kind": "group",
+   "name": "The humans of the vale",
+   "parent": "stv",
+   "summary": "Humans who live in Stranglethorn, mostly around Booty Bay, and keep their own customs."
+  },
+  {
+   "id": "stv/fever",
+   "kind": "topic",
+   "name": "Stranglethorn Fever",
+   "parent": "stv",
+   "summary": "A deadly jungle disease of weakness and chills."
+  },
+  {
+   "id": "stv/fauna",
+   "kind": "topic",
+   "name": "The beasts of Stranglethorn",
+   "parent": "stv",
+   "summary": "The jungle's predators and the hunters drawn to them."
+  },
+  {
+   "id": "stv/flora",
+   "kind": "topic",
+   "name": "The plants of Stranglethorn",
+   "parent": "stv",
+   "summary": "Herbs and jungle growth that herbalists come far to pick."
+  },
+  {
+   "id": "stv/peoples",
+   "kind": "topic",
+   "name": "The peoples of Stranglethorn",
+   "parent": "stv",
+   "summary": "Troll tribes, pirates, goblins, ogres and expeditions sharing the jungle."
+  },
+  {
+   "id": "stv/booty-bay",
+   "kind": "place",
+   "name": "Booty Bay",
+   "parent": "stv",
+   "area": "Booty Bay",
+   "related": [
+    {
+     "to": "stv/blackwater-raiders",
+     "rel": "run by"
+    },
+    {
+     "to": "stv/steamwheedle",
+     "rel": "trades for"
+    }
+   ],
+   "summary": "A goblin pirate port in a lagoon at the vale's southern tip."
+  },
+  {
+   "id": "stv/blackwater-cove",
+   "kind": "place",
+   "name": "Blackwater Cove",
+   "parent": "stv/booty-bay",
+   "area": "Blackwater Cove",
+   "summary": "The cove around Booty Bay, once a human port town."
+  },
+  {
+   "id": "stv/shark-gate",
+   "kind": "structure",
+   "name": "The shark's jaws",
+   "parent": "stv/booty-bay",
+   "where": [
+    "Booty Bay"
+   ],
+   "summary": "The bleached jaws of a giant shark that frame Booty Bay's landward gate."
+  },
+  {
+   "id": "stv/protector-stones",
+   "kind": "object",
+   "name": "Zul'Gurub protector stones",
+   "parent": "stv/booty-bay",
+   "where": [
+    "Booty Bay"
+   ],
+   "related": [
+    {
+     "to": "stv/zul-gurub",
+     "rel": "from"
+    }
+   ],
+   "summary": "Troll charms hung on buildings in Booty Bay."
+  },
+  {
+   "id": "stv/gurubashi-arena",
+   "kind": "place",
+   "name": "Gurubashi Arena",
+   "parent": "stv",
+   "area": "Gurubashi Arena",
+   "related": [
+    {
+     "to": "stv/gurubashi-empire",
+     "rel": "built by"
+    }
+   ],
+   "summary": "An ancient troll fighting arena north of Booty Bay."
+  },
+  {
+   "id": "stv/zul-gurub",
+   "kind": "place",
+   "name": "Zul'Gurub",
+   "parent": "stv",
+   "area": "Zul'Gurub",
+   "related": [
+    {
+     "to": "stv/hakkar",
+     "rel": "seat of"
+    },
+    {
+     "to": "stv/gurubashi-empire",
+     "rel": "capital of"
+    }
+   ],
+   "summary": "The temple city of the Gurubashi, where Hakkar's influence lingers."
+  },
+  {
+   "id": "stv/nesingwary-camp",
+   "kind": "place",
+   "name": "Nesingwary's Expedition",
+   "parent": "stv",
+   "area": "Nesingwary's Expedition",
+   "related": [
+    {
+     "to": "stv/nesingwary",
+     "rel": "camp of"
+    }
+   ],
+   "summary": "Hemet Nesingwary's hunting camp by the river north of Lake Nazferiti."
+  },
+  {
+   "id": "stv/kurzen-compound",
+   "kind": "place",
+   "name": "Kurzen's Compound",
+   "parent": "stv",
+   "area": "Kurzen's Compound",
+   "related": [
+    {
+     "to": "stv/kurzen-expedition",
+     "rel": "held by"
+    }
+   ],
+   "summary": "The fortified camp of Colonel Kurzen's Stormwind expedition."
+  },
+  {
+   "id": "stv/stockpile",
+   "kind": "place",
+   "name": "The Stockpile",
+   "parent": "stv/kurzen-compound",
+   "area": "The Stockpile",
+   "summary": "The cave behind Kurzen's Compound where the expedition keeps its war gear."
+  },
+  {
+   "id": "stv/rebel-camp",
+   "kind": "place",
+   "name": "Rebel Camp",
+   "parent": "stv",
+   "area": "Rebel Camp",
+   "related": [
+    {
+     "to": "stv/doren",
+     "rel": "led by"
+    }
+   ],
+   "summary": "The camp of soldiers who broke away from Colonel Kurzen."
+  },
+  {
+   "id": "stv/gromgol",
+   "kind": "place",
+   "name": "Grom'gol Base Camp",
+   "parent": "stv",
+   "area": "Grom'gol Base Camp",
+   "summary": "A Horde fort on the west coast, guarding the road to Stonard."
+  },
+  {
+   "id": "stv/zul-kunda",
+   "kind": "place",
+   "name": "Ruins of Zul'Kunda",
+   "parent": "stv",
+   "area": "Ruins of Zul'Kunda",
+   "related": [
+    {
+     "to": "stv/bloodscalp",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Great troll ruins held by the Bloodscalp tribe."
+  },
+  {
+   "id": "stv/zul-mamwe",
+   "kind": "place",
+   "name": "Ruins of Zul'Mamwe",
+   "parent": "stv",
+   "area": "Ruins of Zul'Mamwe",
+   "related": [
+    {
+     "to": "stv/skullsplitter",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Troll ruins ringed by mountains, home of the Skullsplitter tribe."
+  },
+  {
+   "id": "stv/mosh-ogg-mound",
+   "kind": "place",
+   "name": "Mosh'Ogg Ogre Mound",
+   "parent": "stv",
+   "area": "Mosh'Ogg Ogre Mound",
+   "related": [
+    {
+     "to": "stv/mosh-ogg",
+     "rel": "held by"
+    },
+    {
+     "to": "stv/lukou-shrine",
+     "rel": "holds"
+    }
+   ],
+   "summary": "The ogres' cave south of Zul'Gurub, once a troll shrine."
+  },
+  {
+   "id": "stv/lukou-shrine",
+   "kind": "structure",
+   "name": "Lukou's shrine",
+   "parent": "stv/mosh-ogg-mound",
+   "where": [
+    "Mosh'Ogg Ogre Mound"
+   ],
+   "summary": "The old troll altar to the loa Lukou deep in the ogre mound."
+  },
+  {
+   "id": "stv/vile-reef",
+   "kind": "place",
+   "name": "The Vile Reef",
+   "parent": "stv",
+   "area": "The Vile Reef",
+   "summary": "A bright reef off the west coast over sunken troll ruins."
+  },
+  {
+   "id": "stv/kalai-ruins",
+   "kind": "place",
+   "name": "Kal'ai Ruins",
+   "parent": "stv",
+   "area": "Kal'ai Ruins",
+   "summary": "Half-drowned troll ruins taken over by murlocs."
+  },
+  {
+   "id": "stv/crystalvein-mine",
+   "kind": "place",
+   "name": "Crystalvein Mine",
+   "parent": "stv",
+   "area": "Crystalvein Mine",
+   "related": [
+    {
+     "to": "stv/singing-crystals",
+     "rel": "source of"
+    }
+   ],
+   "summary": "A mine near Zul'Mamwe full of singing crystals and the basilisks that eat them."
+  },
+  {
+   "id": "stv/lake-nazferiti",
+   "kind": "place",
+   "name": "Lake Nazferiti",
+   "parent": "stv",
+   "area": "Lake Nazferiti",
+   "summary": "A jungle lake on a long river, ringed by a goblin camp."
+  },
+  {
+   "id": "stv/venture-camp",
+   "kind": "place",
+   "name": "Venture Co. Base Camp",
+   "parent": "stv",
+   "area": "Venture Co. Base Camp",
+   "related": [
+    {
+     "to": "stv/venture-co",
+     "rel": "run by"
+    }
+   ],
+   "summary": "The Venture Company's logging and prospecting camp by Lake Nazferiti."
+  },
+  {
+   "id": "stv/venture-ops",
+   "kind": "place",
+   "name": "Venture Co. Operations Center",
+   "parent": "stv/venture-camp",
+   "area": "Venture Co. Operations Center",
+   "summary": "A goblin platform on the lake, the camp's workshop."
+  },
+  {
+   "id": "stv/nekmani",
+   "kind": "place",
+   "name": "Nek'mani Wellspring",
+   "parent": "stv",
+   "area": "Nek'mani Wellspring",
+   "summary": "A sacred spring high on the cliffs of the southwest coast."
+  },
+  {
+   "id": "stv/holy-spring",
+   "kind": "object",
+   "name": "The Holy Spring",
+   "parent": "stv/nekmani",
+   "where": [
+    "Nek'mani Wellspring"
+   ],
+   "aliases": [
+    "The Holy Spring"
+   ],
+   "summary": "The spring at Nek'mani whose water every people claims as blessed."
+  },
+  {
+   "id": "stv/mistvale",
+   "kind": "place",
+   "name": "Mistvale Valley",
+   "parent": "stv",
+   "area": "Mistvale Valley",
+   "summary": "A southern valley ruled by great gorillas."
+  },
+  {
+   "id": "stv/spirit-den",
+   "kind": "place",
+   "name": "Spirit Den",
+   "parent": "stv/mistvale",
+   "area": "Spirit Den",
+   "summary": "A hidden cave at the north end of Mistvale Valley."
+  },
+  {
+   "id": "stv/jaguero",
+   "kind": "place",
+   "name": "Jaguero Isle",
+   "parent": "stv",
+   "area": "Jaguero Isle",
+   "summary": "An island off the southeast coast, full of panthers and apes."
+  },
+  {
+   "id": "stv/janeiros-point",
+   "kind": "place",
+   "name": "Janeiro's Point",
+   "parent": "stv",
+   "area": "Janeiro's Point",
+   "summary": "A small island at the mouth of Booty Bay with a giant goblin statue."
+  },
+  {
+   "id": "stv/janeiro-statue",
+   "kind": "structure",
+   "name": "The goblin statue",
+   "parent": "stv/janeiros-point",
+   "where": [
+    "Janeiro's Point"
+   ],
+   "summary": "A giant goblin with arms spread, a beacon for ships bound for Booty Bay."
+  },
+  {
+   "id": "stv/wild-shore",
+   "kind": "place",
+   "name": "Wild Shore",
+   "parent": "stv",
+   "area": "Wild Shore",
+   "related": [
+    {
+     "to": "stv/bloodsail",
+     "rel": "anchorage of"
+    }
+   ],
+   "summary": "The southernmost shore, where the Bloodsail fleet lies at anchor."
+  },
+  {
+   "id": "stv/crimson-veil",
+   "kind": "place",
+   "name": "The Crimson Veil",
+   "parent": "stv/wild-shore",
+   "area": "The Crimson Veil",
+   "summary": "The Bloodsail flagship, middle of three frigates off the Wild Shore."
+  },
+  {
+   "id": "stv/riptide",
+   "kind": "place",
+   "name": "The Riptide",
+   "parent": "stv/wild-shore",
+   "area": "The Riptide",
+   "summary": "The westernmost of the three Bloodsail frigates."
+  },
+  {
+   "id": "stv/damsels-luck",
+   "kind": "place",
+   "name": "The Damsel's Luck",
+   "parent": "stv/wild-shore",
+   "area": "The Damsel's Luck",
+   "summary": "The easternmost of the three Bloodsail frigates."
+  },
+  {
+   "id": "stv/aboraz",
+   "kind": "place",
+   "name": "Ruins of Aboraz",
+   "parent": "stv",
+   "area": "Ruins of Aboraz",
+   "related": [
+    {
+     "to": "stv/zanzil",
+     "rel": "lair of"
+    }
+   ],
+   "summary": "Southeast coastal ruins where Zanzil the Outcast keeps his thralls."
+  },
+  {
+   "id": "stv/jubuwal",
+   "kind": "place",
+   "name": "Ruins of Jubuwal",
+   "parent": "stv",
+   "area": "Ruins of Jubuwal",
+   "related": [
+    {
+     "to": "stv/zanzil",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Troll ruins east of the arena, overrun by Zanzil's minions."
+  },
+  {
+   "id": "stv/yojamba",
+   "kind": "place",
+   "name": "Yojamba Isle",
+   "parent": "stv",
+   "area": "Yojamba Isle",
+   "related": [
+    {
+     "to": "stv/zandalar",
+     "rel": "camp of"
+    }
+   ],
+   "summary": "Tiny islands in the northwest where the Zandalar recruit help against Hakkar."
+  },
+  {
+   "id": "stv/savage-coast",
+   "kind": "place",
+   "name": "The Savage Coast",
+   "parent": "stv",
+   "area": "The Savage Coast",
+   "summary": "The northern west coast, from Westfall to Grom'gol."
+  },
+  {
+   "id": "stv/crystal-shore",
+   "kind": "place",
+   "name": "The Crystal Shore",
+   "parent": "stv",
+   "area": "The Crystal Shore",
+   "summary": "A sandy southeast coast cut off by a steep ridge."
+  },
+  {
+   "id": "stv/bloodsail-compound",
+   "kind": "place",
+   "name": "Bloodsail Compound",
+   "parent": "stv",
+   "area": "Bloodsail Compound",
+   "related": [
+    {
+     "to": "stv/bloodsail",
+     "rel": "camp of"
+    }
+   ],
+   "summary": "A loose pirate camp on the middle of the west coast."
+  },
+  {
+   "id": "stv/zuuldaia",
+   "kind": "place",
+   "name": "Zuuldaia Ruins",
+   "parent": "stv",
+   "area": "Zuuldaia Ruins",
+   "related": [
+    {
+     "to": "stv/bloodscalp",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Coastal troll ruins in the northwest, crowded with Bloodscalps."
+  },
+  {
+   "id": "stv/tkashi",
+   "kind": "place",
+   "name": "Tkashi Ruins",
+   "parent": "stv",
+   "area": "Tkashi Ruins",
+   "related": [
+    {
+     "to": "stv/bloodscalp",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Bloodscalp ruins southwest of Nesingwary's camp."
+  },
+  {
+   "id": "stv/bal-lal",
+   "kind": "place",
+   "name": "Bal'lal Ruins",
+   "parent": "stv",
+   "area": "Bal'lal Ruins",
+   "related": [
+    {
+     "to": "stv/bloodscalp",
+     "rel": "held by"
+    }
+   ],
+   "summary": "A ruin on the Vile Reef coast north of Grom'gol, with a few Bloodscalps."
+  },
+  {
+   "id": "stv/balia-mah",
+   "kind": "place",
+   "name": "Balia'mah Ruins",
+   "parent": "stv",
+   "area": "Balia'mah Ruins",
+   "related": [
+    {
+     "to": "stv/skullsplitter",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Skullsplitter ruins east of the river from Grom'gol."
+  },
+  {
+   "id": "stv/ziata-jai",
+   "kind": "place",
+   "name": "Ziata'jai Ruins",
+   "parent": "stv",
+   "area": "Ziata'jai Ruins",
+   "related": [
+    {
+     "to": "stv/skullsplitter",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Skullsplitter ruins in the south of the northern jungle."
+  },
+  {
+   "id": "stv/mizjah",
+   "kind": "place",
+   "name": "Mizjah Ruins",
+   "parent": "stv",
+   "area": "Mizjah Ruins",
+   "related": [
+    {
+     "to": "stv/mosh-ogg",
+     "rel": "held by"
+    }
+   ],
+   "summary": "Ruins southeast of Grom'gol where ogres lie in wait for caravans."
+  },
+  {
+   "id": "stv/big-cats",
+   "kind": "creature",
+   "name": "The jungle cats",
+   "parent": "stv/fauna",
+   "summary": "Tigers and panthers, the vale's great hunters."
+  },
+  {
+   "id": "stv/tigers",
+   "kind": "creature",
+   "name": "Stranglethorn tigers",
+   "parent": "stv/big-cats",
+   "npcs": [
+    "Stranglethorn Tiger",
+    "Elder Stranglethorn Tiger",
+    "Young Stranglethorn Tiger",
+    "Stranglethorn Tigress"
+   ],
+   "related": [
+    {
+     "to": "stv/nesingwary",
+     "rel": "hunted by"
+    }
+   ],
+   "summary": "Striped jungle tigers of the northern vale."
+  },
+  {
+   "id": "stv/bangalash",
+   "kind": "creature",
+   "name": "King Bangalash",
+   "parent": "stv/tigers",
+   "npcs": [
+    "King Bangalash"
+   ],
+   "summary": "A great white tiger, the big game Nesingwary wants most."
+  },
+  {
+   "id": "stv/panthers",
+   "kind": "creature",
+   "name": "Stranglethorn panthers",
+   "parent": "stv/big-cats",
+   "npcs": [
+    "Young Panther",
+    "Panther",
+    "Shadowmaw Panther",
+    "Elder Shadowmaw Panther"
+   ],
+   "related": [
+    {
+     "to": "stv/nesingwary",
+     "rel": "hunted by"
+    }
+   ],
+   "summary": "Black panthers of the jungle, some of them able to vanish from sight."
+  },
+  {
+   "id": "stv/bhag-thera",
+   "kind": "creature",
+   "name": "Bhag'thera",
+   "parent": "stv/panthers",
+   "npcs": [
+    "Bhag'thera"
+   ],
+   "summary": "A panther that prowls near the ogre mound, prized by Nesingwary's hunters."
+  },
+  {
+   "id": "stv/raptors",
+   "kind": "creature",
+   "name": "Stranglethorn raptors",
+   "parent": "stv/fauna",
+   "npcs": [
+    "Stranglethorn Raptor",
+    "Young Stranglethorn Raptor",
+    "Lashtail Raptor",
+    "Young Lashtail Raptor",
+    "Jungle Stalker",
+    "Young Jungle Stalker"
+   ],
+   "related": [
+    {
+     "to": "stv/nesingwary",
+     "rel": "hunted by"
+    }
+   ],
+   "summary": "Jungle raptors, long the trolls' hunting partners."
+  },
+  {
+   "id": "stv/tethis",
+   "kind": "creature",
+   "name": "Tethis",
+   "parent": "stv/raptors",
+   "npcs": [
+    "Tethis"
+   ],
+   "summary": "A raptor that terrorizes the land north of the arena."
+  },
+  {
+   "id": "stv/gorillas",
+   "kind": "creature",
+   "name": "Stranglethorn gorillas",
+   "parent": "stv/fauna",
+   "npcs": [
+    "Mistvale Gorilla",
+    "Elder Mistvale Gorilla",
+    "Skymane Gorilla",
+    "Silverback Patriarch",
+    "Enraged Silverback Gorilla",
+    "Kurmokk"
+   ],
+   "summary": "Apes of the southern jungle and Jaguero Isle."
+  },
+  {
+   "id": "stv/king-mukla",
+   "kind": "creature",
+   "name": "King Mukla",
+   "parent": "stv/gorillas",
+   "npcs": [
+    "King Mukla"
+   ],
+   "where": [
+    "Jaguero Isle"
+   ],
+   "summary": "An enormous ape who rules Jaguero Isle and keeps a captive."
+  },
+  {
+   "id": "stv/mokk",
+   "kind": "creature",
+   "name": "Mokk the Savage",
+   "parent": "stv/gorillas",
+   "npcs": [
+    "Mokk the Savage"
+   ],
+   "related": [
+    {
+     "to": "stv/fever",
+     "rel": "cure for"
+    }
+   ],
+   "summary": "An elusive white gorilla tied to the cure for Stranglethorn Fever."
+  },
+  {
+   "id": "stv/basilisks",
+   "kind": "creature",
+   "name": "Crystal-spined basilisks",
+   "parent": "stv/fauna",
+   "npcs": [
+    "Crystal Spine Basilisk",
+    "Cold Eye Basilisk",
+    "Ironjaw Basilisk",
+    "Thrashtail Basilisk",
+    "Stone Maw Basilisk",
+    "Scale Belly"
+   ],
+   "related": [
+    {
+     "to": "stv/singing-crystals",
+     "rel": "eats"
+    }
+   ],
+   "summary": "Six-legged reptiles whose hides sprout the crystals they eat."
+  },
+  {
+   "id": "stv/crocolisks",
+   "kind": "creature",
+   "name": "Crocolisks",
+   "parent": "stv/fauna",
+   "npcs": [
+    "Snapjaw Crocolisk",
+    "River Crocolisk",
+    "Saltwater Crocolisk",
+    "Elder Saltwater Crocolisk"
+   ],
+   "summary": "River and saltwater crocolisks of the lakes and shores."
+  },
+  {
+   "id": "stv/frenzies",
+   "kind": "creature",
+   "name": "Frenzies",
+   "parent": "stv/fauna",
+   "npcs": [
+    "Sharptooth Frenzy",
+    "Rippa"
+   ],
+   "summary": "Piranha-like fish of the lake and the southern shallows."
+  },
+  {
+   "id": "stv/sea-giants",
+   "kind": "creature",
+   "name": "The sea giants",
+   "parent": "stv/fauna",
+   "npcs": [
+    "Gorlash",
+    "Mok'rash",
+    "Negolash"
+   ],
+   "related": [
+    {
+     "to": "stv/smotts",
+     "rel": "enemies of"
+    }
+   ],
+   "summary": "Three giants of the southern coast who sank a captain's ships."
+  },
+  {
+   "id": "stv/murkgill",
+   "kind": "group",
+   "name": "The Murkgill murlocs",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Murkgill Forager",
+    "Murkgill Hunter",
+    "Murkgill Lord",
+    "Murkgill Oracle",
+    "Murkgill Warrior",
+    "Gluggle"
+   ],
+   "where": [
+    "Kal'ai Ruins"
+   ],
+   "summary": "The murloc tribe of the Kal'ai Ruins."
+  },
+  {
+   "id": "stv/saltscale",
+   "kind": "group",
+   "name": "The Saltscale murlocs",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Saltscale Forager",
+    "Saltscale Hunter",
+    "Saltscale Oracle",
+    "Saltscale Tide Lord",
+    "Saltscale Warrior"
+   ],
+   "where": [
+    "The Vile Reef"
+   ],
+   "summary": "Murlocs who live in the sunken ruins of the Vile Reef."
+  },
+  {
+   "id": "stv/kingsblood",
+   "kind": "plant",
+   "name": "Kingsblood",
+   "parent": "stv/flora",
+   "aliases": [
+    "Kingsblood"
+   ],
+   "summary": "A red-flowered herb of flat open ground."
+  },
+  {
+   "id": "stv/liferoot",
+   "kind": "plant",
+   "name": "Liferoot",
+   "parent": "stv/flora",
+   "aliases": [
+    "Liferoot"
+   ],
+   "summary": "An herb that grows at the edges of fresh water."
+  },
+  {
+   "id": "stv/goldthorn",
+   "kind": "plant",
+   "name": "Goldthorn",
+   "parent": "stv/flora",
+   "aliases": [
+    "Goldthorn"
+   ],
+   "summary": "A thorny herb found on the tops of small hills."
+  },
+  {
+   "id": "stv/fadeleaf",
+   "kind": "plant",
+   "name": "Fadeleaf",
+   "parent": "stv/flora",
+   "aliases": [
+    "Fadeleaf"
+   ],
+   "summary": "An herb hidden under bushes, with sickening vines nearby."
+  },
+  {
+   "id": "stv/khadgars-whisker",
+   "kind": "plant",
+   "name": "Khadgar's Whisker",
+   "parent": "stv/flora",
+   "aliases": [
+    "Khadgar's Whisker"
+   ],
+   "summary": "An herb that grows by trees, named for a famous archmage."
+  },
+  {
+   "id": "stv/purple-lotus",
+   "kind": "plant",
+   "name": "Purple Lotus",
+   "parent": "stv/flora",
+   "aliases": [
+    "Purple Lotus"
+   ],
+   "summary": "A purple flower that favours old ruins."
+  },
+  {
+   "id": "stv/singing-crystals",
+   "kind": "mineral",
+   "name": "Singing crystals",
+   "parent": "stv/crystalvein-mine",
+   "aliases": [
+    "Singing Crystal Shard",
+    "Tumbled Crystal"
+   ],
+   "related": [
+    {
+     "to": "stv/venture-co",
+     "rel": "mined by"
+    }
+   ],
+   "summary": "Crystals found only in Stranglethorn, valuable and strange."
+  },
+  {
+   "id": "stv/giant-clam",
+   "kind": "object",
+   "name": "Giant clams",
+   "parent": "stv/vile-reef",
+   "aliases": [
+    "Giant Clam"
+   ],
+   "where": [
+    "The Vile Reef"
+   ],
+   "summary": "Big clams among the corals of the Vile Reef."
+  },
+  {
+   "id": "stv/altar-of-tides",
+   "kind": "object",
+   "name": "The Altar of the Tides",
+   "parent": "stv/vile-reef",
+   "aliases": [
+    "Altar of the Tides"
+   ],
+   "where": [
+    "The Vile Reef"
+   ],
+   "related": [
+    {
+     "to": "stv/stone-of-tides",
+     "rel": "bound to"
+    }
+   ],
+   "summary": "A sunken altar deep in the Vile Reef."
+  },
+  {
+   "id": "stv/bottles",
+   "kind": "object",
+   "name": "Half-buried bottles",
+   "parent": "stv/wild-shore",
+   "aliases": [
+    "Half-Buried Bottle"
+   ],
+   "where": [
+    "Wild Shore",
+    "The Crystal Shore"
+   ],
+   "related": [
+    {
+     "to": "stv/jaguero",
+     "rel": "points to"
+    }
+   ],
+   "summary": "Bottles washed up on the southern beaches."
+  },
+  {
+   "id": "stv/minds-eye",
+   "kind": "object",
+   "name": "The Mind's Eye",
+   "parent": "stv/mosh-ogg-mound",
+   "aliases": [
+    "Mind's Eye"
+   ],
+   "related": [
+    {
+     "to": "stv/mai-zoth",
+     "rel": "held by"
+    },
+    {
+     "to": "stv/kurzen",
+     "rel": "used on"
+    }
+   ],
+   "summary": "An ogre relic that bends minds to its keeper's will."
+  },
+  {
+   "id": "stv/altar-of-naias",
+   "kind": "object",
+   "name": "The Altar of Naias",
+   "parent": "stv/bloodscalp",
+   "aliases": [
+    "Altar of Naias"
+   ],
+   "summary": "An altar to the water spirit behind the Bloodscalp magic."
+  },
+  {
+   "id": "stv/troll-tribes",
+   "kind": "group",
+   "name": "The jungle troll tribes",
+   "parent": "stv/peoples",
+   "related": [
+    {
+     "to": "stv/gurubashi-empire",
+     "rel": "heirs of"
+    }
+   ],
+   "summary": "The tribes that split from the Gurubashi Empire and now fight over its ruins."
+  },
+  {
+   "id": "stv/bloodscalp",
+   "kind": "group",
+   "name": "The Bloodscalp tribe",
+   "parent": "stv/troll-tribes",
+   "npcs": [
+    "Bloodscalp Axe Thrower",
+    "Bloodscalp Beastmaster",
+    "Bloodscalp Berserker",
+    "Bloodscalp Guerrilla",
+    "Bloodscalp Headhunter",
+    "Bloodscalp Hunter",
+    "Bloodscalp Mystic",
+    "Bloodscalp Scavenger",
+    "Bloodscalp Scout",
+    "Bloodscalp Shaman",
+    "Bloodscalp Warrior",
+    "Bloodscalp Witch Doctor",
+    "Gan'zulah",
+    "Nezzliok the Dire"
+   ],
+   "where": [
+    "Ruins of Zul'Kunda",
+    "Zuuldaia Ruins",
+    "Tkashi Ruins",
+    "Bal'lal Ruins",
+    "Yojamba Isle"
+   ],
+   "related": [
+    {
+     "to": "stv/skullsplitter",
+     "rel": "rival of"
+    }
+   ],
+   "summary": "Red-haired jungle trolls of the northwest ruins."
+  },
+  {
+   "id": "stv/skullsplitter",
+   "kind": "group",
+   "name": "The Skullsplitter tribe",
+   "parent": "stv/troll-tribes",
+   "npcs": [
+    "Skullsplitter Axe Thrower",
+    "Skullsplitter Beastmaster",
+    "Skullsplitter Berserker",
+    "Skullsplitter Headhunter",
+    "Skullsplitter Hunter",
+    "Skullsplitter Mystic",
+    "Skullsplitter Scout",
+    "Skullsplitter Spiritchaser",
+    "Skullsplitter Warrior",
+    "Skullsplitter Witch Doctor",
+    "Mogh the Undying"
+   ],
+   "where": [
+    "Ruins of Zul'Mamwe",
+    "Balia'mah Ruins",
+    "Ziata'jai Ruins"
+   ],
+   "summary": "Blue-haired jungle trolls of Zul'Mamwe and the southern ruins."
+  },
+  {
+   "id": "stv/gurubashi",
+   "kind": "group",
+   "name": "The Gurubashi tribe",
+   "parent": "stv/troll-tribes",
+   "npcs": [
+    "Gurubashi Warrior",
+    "Hakkari Oracle",
+    "Mai'zin",
+    "Kha'damu"
+   ],
+   "related": [
+    {
+     "to": "stv/zul-gurub",
+     "rel": "holds"
+    }
+   ],
+   "summary": "The strongest of the old tribes, still holding Zul'Gurub."
+  },
+  {
+   "id": "stv/zandalar",
+   "kind": "group",
+   "name": "The Zandalar",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Zandalar Enforcer",
+    "Zandalar Headshrinker",
+    "Exzhal",
+    "Molthor",
+    "Rin'wosho the Trader",
+    "Vinchaxa",
+    "Al'tabim the All-Seeing",
+    "Falthir the Sightless",
+    "Jin'rokh the Breaker",
+    "Maywiki of Zuldazar",
+    "Servant of the Hand"
+   ],
+   "where": [
+    "Yojamba Isle"
+   ],
+   "related": [
+    {
+     "to": "stv/hakkar",
+     "rel": "enemies of"
+    }
+   ],
+   "summary": "Troll priests from far Zandalar, camped on Yojamba Isle."
+  },
+  {
+   "id": "stv/bloodsail",
+   "kind": "group",
+   "name": "The Bloodsail Buccaneers",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Bloodsail Deckhand",
+    "Bloodsail Elder Magus",
+    "Bloodsail Mage",
+    "Bloodsail Raider",
+    "Bloodsail Sea Dog",
+    "Bloodsail Swabby",
+    "Bloodsail Swashbuckler",
+    "Bloodsail Warlock",
+    "Captain Keelhaul",
+    "Captain Stillwater",
+    "Ironpatch",
+    "Garr Salthoof",
+    "\"Pretty Boy\" Duncan",
+    "Brutus"
+   ],
+   "related": [
+    {
+     "to": "stv/blackwater-raiders",
+     "rel": "sworn enemies of"
+    }
+   ],
+   "summary": "The most feared pirate band of the southern seas."
+  },
+  {
+   "id": "stv/firallon",
+   "kind": "person",
+   "name": "Fleet Master Firallon",
+   "parent": "stv/bloodsail",
+   "npcs": [
+    "Fleet Master Firallon"
+   ],
+   "summary": "The Bloodsail commander on the Crimson Veil."
+  },
+  {
+   "id": "stv/blackwater-raiders",
+   "kind": "group",
+   "name": "The Blackwater Raiders",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Booty Bay Bruiser",
+    "Booty Bay Enforcer",
+    "First Mate Crazz",
+    "Fleet Master Seahorn",
+    "Fin Fizracket",
+    "Dizzy One-Eye",
+    "Whiskey Slim",
+    "Deeg",
+    "Catelyn the Blade"
+   ],
+   "related": [
+    {
+     "to": "stv/steamwheedle",
+     "rel": "allied with"
+    }
+   ],
+   "summary": "Goblin pirates who run Booty Bay."
+  },
+  {
+   "id": "stv/revilgaz",
+   "kind": "person",
+   "name": "Baron Revilgaz",
+   "parent": "stv/blackwater-raiders",
+   "npcs": [
+    "Baron Revilgaz"
+   ],
+   "summary": "The goblin who rules Booty Bay from atop its tavern."
+  },
+  {
+   "id": "stv/krazek",
+   "kind": "person",
+   "name": "Krazek",
+   "parent": "stv/blackwater-raiders",
+   "npcs": [
+    "Krazek"
+   ],
+   "summary": "Baron Revilgaz's secretary, who knows the going price of everything."
+  },
+  {
+   "id": "stv/steamwheedle",
+   "kind": "group",
+   "name": "The Steamwheedle Cartel",
+   "parent": "stv/peoples",
+   "summary": "The neutral goblin trading cartel behind Booty Bay."
+  },
+  {
+   "id": "stv/venture-co",
+   "kind": "group",
+   "name": "The Venture Company",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Venture Co. Agent",
+    "Venture Co. Foreman",
+    "Venture Co. Geologist",
+    "Venture Co. Lumberjack",
+    "Venture Co. Mechanic",
+    "Venture Co. Mercenary",
+    "Venture Co. Miner",
+    "Venture Co. Shredder",
+    "Venture Co. Strip Miner",
+    "Venture Co. Surveyor",
+    "Venture Co. Tinkerer",
+    "Venture Co. Workboss",
+    "Foreman Cozzle"
+   ],
+   "where": [
+    "Venture Co. Base Camp",
+    "Venture Co. Operations Center",
+    "Lake Nazferiti",
+    "Crystalvein Mine"
+   ],
+   "summary": "Goblins who strip the jungle of timber and crystal."
+  },
+  {
+   "id": "stv/kurzen-expedition",
+   "kind": "group",
+   "name": "Kurzen's Expedition",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Kurzen Commando",
+    "Kurzen Elite",
+    "Kurzen Headshrinker",
+    "Kurzen Jungle Fighter",
+    "Kurzen Medicine Man",
+    "Kurzen Shadow Hunter",
+    "Kurzen Subchief",
+    "Kurzen Witch Doctor",
+    "Kurzen Wrangler",
+    "Kurzen's Agent",
+    "Kurzen War Panther",
+    "Kurzen War Tiger"
+   ],
+   "where": [
+    "Kurzen's Compound",
+    "The Stockpile"
+   ],
+   "related": [
+    {
+     "to": "stv/rebel-camp",
+     "rel": "deserted by"
+    }
+   ],
+   "summary": "Stormwind soldiers gone strange under Colonel Kurzen."
+  },
+  {
+   "id": "stv/kurzen",
+   "kind": "person",
+   "name": "Colonel Kurzen",
+   "parent": "stv/kurzen-expedition",
+   "npcs": [
+    "Colonel Kurzen"
+   ],
+   "related": [
+    {
+     "to": "stv/mai-zoth",
+     "rel": "puppet of"
+    }
+   ],
+   "summary": "The expedition's commander, his mind no longer his own."
+  },
+  {
+   "id": "stv/doren",
+   "kind": "person",
+   "name": "Lieutenant Doren",
+   "parent": "stv/rebel-camp",
+   "npcs": [
+    "Lieutenant Doren",
+    "Rebel Watchman",
+    "Private Thorsen",
+    "Private Merle"
+   ],
+   "summary": "The officer who led the rebels out of Kurzen's camp."
+  },
+  {
+   "id": "stv/mosh-ogg",
+   "kind": "group",
+   "name": "The Mosh'Ogg ogres",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Mosh'Ogg Brute",
+    "Mosh'Ogg Butcher",
+    "Mosh'Ogg Lord",
+    "Mosh'Ogg Mauler",
+    "Mosh'Ogg Shaman",
+    "Mosh'Ogg Spellcrafter",
+    "Mosh'Ogg Warmonger",
+    "Mosh'Ogg Witch Doctor",
+    "Roloch"
+   ],
+   "where": [
+    "Mosh'Ogg Ogre Mound",
+    "Mizjah Ruins"
+   ],
+   "summary": "Ogres of the mound south of Zul'Gurub and the Mizjah Ruins."
+  },
+  {
+   "id": "stv/mai-zoth",
+   "kind": "person",
+   "name": "Mai'Zoth",
+   "parent": "stv/mosh-ogg",
+   "npcs": [
+    "Mai'Zoth"
+   ],
+   "summary": "The ogre mage in the depths of the Mosh'Ogg mound."
+  },
+  {
+   "id": "stv/naga",
+   "kind": "group",
+   "name": "The naga of the coast",
+   "parent": "stv/peoples",
+   "npcs": [
+    "Naga Explorer",
+    "Lord Sakrasis",
+    "Brinescale Skirmisher"
+   ],
+   "related": [
+    {
+     "to": "stv/nekmani",
+     "rel": "hold"
+    }
+   ],
+   "summary": "Naga explorers who have taken the Nek'mani Wellspring."
+  },
+  {
+   "id": "stv/zanzil",
+   "kind": "person",
+   "name": "Zanzil the Outcast",
+   "parent": "stv/troll-tribes",
+   "npcs": [
+    "Zanzil the Outcast",
+    "Zanzil Hunter",
+    "Zanzil Naga",
+    "Zanzil Witch Doctor",
+    "Zanzil Zombie",
+    "Chucky \"Ten Thumbs\"",
+    "Jon-Jon the Crow",
+    "Maury \"Club Foot\" Wilkins"
+   ],
+   "related": [
+    {
+     "to": "stv/skullsplitter",
+     "rel": "exiled by"
+    }
+   ],
+   "summary": "A troll witch doctor twice exiled, master of drugged thralls."
+  },
+  {
+   "id": "stv/yenniku",
+   "kind": "person",
+   "name": "Yenniku",
+   "parent": "stv/zanzil",
+   "npcs": [
+    "Yenniku"
+   ],
+   "related": [
+    {
+     "to": "stv/kinweelay",
+     "rel": "sought by"
+    }
+   ],
+   "summary": "A Darkspear troll held in thrall by Zanzil."
+  },
+  {
+   "id": "stv/kinweelay",
+   "kind": "person",
+   "name": "Kin'weelay",
+   "parent": "stv/gromgol",
+   "npcs": [
+    "Kin'weelay",
+    "Nimboya"
+   ],
+   "related": [
+    {
+     "to": "stv/minds-eye",
+     "rel": "seeks"
+    }
+   ],
+   "summary": "The Darkspear witch doctor sent to Grom'gol."
+  },
+  {
+   "id": "stv/nesingwary",
+   "kind": "person",
+   "name": "Hemet Nesingwary",
+   "parent": "stv/nesingwary-camp",
+   "npcs": [
+    "Hemet Nesingwary"
+   ],
+   "summary": "The dwarven big-game hunter who wrote a book about these hills."
+  },
+  {
+   "id": "stv/nesingwary-party",
+   "kind": "group",
+   "name": "Nesingwary's hunting party",
+   "parent": "stv/nesingwary-camp",
+   "npcs": [
+    "Ajeck Rouack",
+    "Sir S. J. Erlgadin",
+    "Barnil Stonepot"
+   ],
+   "related": [
+    {
+     "to": "stv/nesingwary",
+     "rel": "companions of"
+    }
+   ],
+   "summary": "Ajeck Rouack, Sir S. J. Erlgadin and Barnil Stonepot."
+  },
+  {
+   "id": "stv/smotts",
+   "kind": "person",
+   "name": "Captain Hecklebury Smotts",
+   "parent": "stv/booty-bay",
+   "npcs": [
+    "Captain Hecklebury Smotts",
+    "Sprogger"
+   ],
+   "summary": "A Booty Bay captain ruined twice over by sea giants."
+  },
+  {
+   "id": "stv/short-john",
+   "kind": "person",
+   "name": "Short John Mithril",
+   "parent": "stv/gurubashi-arena",
+   "npcs": [
+    "Short John Mithril"
+   ],
+   "summary": "The goblin pirate who runs the arena's free-for-all."
+  },
+  {
+   "id": "stv/unbagwa",
+   "kind": "person",
+   "name": "Witch Doctor Unbagwa",
+   "parent": "stv/spirit-den",
+   "npcs": [
+    "Witch Doctor Unbagwa"
+   ],
+   "summary": "A troll witch doctor hiding in the Spirit Den."
+  },
+  {
+   "id": "stv/blunderflames",
+   "kind": "person",
+   "name": "Gnaz and Knaz Blunderflame",
+   "parent": "stv/mosh-ogg-mound",
+   "npcs": [
+    "Gnaz Blunderflame",
+    "Knaz Blunderflame"
+   ],
+   "summary": "Two gnome engineers with a hidden hilltop shop."
+  }
+ ]
+}

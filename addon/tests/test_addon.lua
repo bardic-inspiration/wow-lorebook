@@ -54,8 +54,14 @@ eq(frame[16], 0xEF, "subzone hash lsb")
 eq(frame[20], 344 % 256, "npc id lsb")
 eq(frame[21] * 256 + frame[22], 65535, "cursor x")
 eq(frame[25] * 65536 + frame[26] * 256 + frame[27], 20, "quest 1")
+eq(P.MAX_QUESTS, 19, "19 quest slots in v2")
 eq(frame[28] * 65536 + frame[29] * 256 + frame[30], 97279, "quest 2 (>65535)")
-eq(frame[85], 0x12, "version + flags")
+eq(frame[85], 0x22, "version 2 + flags")
+eq(P.hoverHash("Kingsblood"), P.crc32("Kingsblood") % 16777216, "hover hash is the low 24 bits of the crc32")
+eq(P.hoverHash(""), 0, "no name, no hover hash")
+local hframe = P.packFrame({ hoverHash = 0xABCDEF, quests = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 } })
+eq(hframe[82] * 65536 + hframe[83] * 256 + hframe[84], 0xABCDEF, "hover hash at offset 81")
+eq(hframe[79] * 65536 + hframe[80] * 256 + hframe[81], 19, "19th quest is the last slot")
 eq(frame[86] * 256 + frame[87], P.crc16(frame, 85), "trailing crc16")
 local sym = P.toSymbols({ 0x1B, 0xE4 })
 eq(table.concat(sym, ","), "0,1,2,3,3,2,1,0", "symbols, most significant pair first")
@@ -79,6 +85,7 @@ end
 ------------------------------------------------------------------------
 local textures = {}
 local eventFrame, stripFrame
+local named = {}
 local chat = {}
 
 local function newRegion()
@@ -98,6 +105,7 @@ function CreateFrame(_, name)
         self.textures[#self.textures + 1] = t
         return t
     end
+    if name then named[name] = f end
     if name == "WoWLorebookSignal" then stripFrame = f elseif not name then eventFrame = eventFrame or f end
     return f
 end
@@ -130,8 +138,27 @@ function GetInstanceInfo()
     return "Instance", world.instanceType, 1, "Normal", 5, 0, false, world.instanceID
 end
 function GetSubZoneText() return world.subzone end
-function UnitExists() return world.targetGuid ~= nil end
-function UnitGUID() return world.secretGuid and { secret = true } or world.targetGuid end
+function UnitExists(u)
+    if u == "mouseover" then return world.hoverGuid ~= nil end
+    return world.targetGuid ~= nil
+end
+function UnitGUID(u)
+    if u == "mouseover" then return world.hoverGuid end
+    return world.secretGuid and { secret = true } or world.targetGuid
+end
+function UnitName(u) return u == "mouseover" and world.hoverName or nil end
+function UnitIsPlayer() return false end
+WorldFrame = { world = true }
+local focus = WorldFrame
+function GetMouseFocus() return focus end
+local tipShown, tipText = false, nil
+GameTooltip = {
+    IsShown = function() return tipShown end,
+    GetOwner = function() return UIParent end,
+    SetOwner = function() end, SetText = function() end, AddLine = function() end, Show = function() end,
+    Hide = function() end,
+}
+GameTooltipTextLeft1 = { GetText = function() return tipText end }
 function issecretvalue(v) return type(v) == "table" and v.secret == true end
 function InCombatLockdown() return world.combat end
 C_QuestLog = {
@@ -215,10 +242,61 @@ eq(cellByte(84) % 16, 1 + 8, "flags: instance + position unavailable")
 eq(cellByte(20) * 256 + cellByte(21), P.unit16(0.25), "cursor x 25%")
 eq(cellByte(22) * 256 + cellByte(23), P.unit16(0.25), "cursor y 25% from top")
 
+-- Inspect with a creature under the cursor sends its NPC ID and name hash; with a world object, the
+-- tooltip's name; then nothing hovered sends the target and no hash.
+world.hoverGuid, world.hoverName = "Creature-0-1465-0-2105-682-000043F59F", "Stranglethorn Tiger"
+WoWLorebook_Inspect()
+eq(cellByte(16) * 16777216 + cellByte(17) * 65536 + cellByte(18) * 256 + cellByte(19), 682, "inspect: hovered npc")
+eq(cellByte(81) * 65536 + cellByte(82) * 256 + cellByte(83), P.hoverHash("Stranglethorn Tiger"), "inspect: hovered name")
+frames[#frames + 1] = "inspect_hover " .. captureFrame()
+world.hoverGuid, world.hoverName = nil, nil
+tipShown, tipText = true, "Kingsblood"
+WoWLorebook_Inspect()
+eq(cellByte(19), 344 % 256, "inspect: no creature hovered, the target is sent")
+eq(cellByte(81) * 65536 + cellByte(82) * 256 + cellByte(83), P.hoverHash("Kingsblood"), "inspect: tooltip name")
+tipShown, tipText = false, nil
+WoWLorebook_Location()
+eq(cellByte(81) * 65536 + cellByte(82) * 256 + cellByte(83), 0, "location: no hover hash")
+
+-- The buttons: Location fires at once; Inspect arms and fires when the cursor rests on the world.
+check(named.WoWLorebookButtons ~= nil, "button bar created")
+local counter = cellByte(3)
+named.WoWLorebookButton_loc.scripts.OnClick(named.WoWLorebookButton_loc, "LeftButton")
+eq(cellByte(3) % 16, 2, "location button triggers Location")
+check(cellByte(3) ~= counter, "location button counts a trigger")
+local inspectButton = named.WoWLorebookButton_inspect
+inspectButton.scripts.OnClick(inspectButton, "LeftButton")
+check(chat[#chat]:find("Point at", 1, true) ~= nil, "inspect button arms")
+counter = cellByte(3)
+eventFrame.scripts.OnUpdate(eventFrame, 0.01)
+now = now + 0.5
+eventFrame.scripts.OnUpdate(eventFrame, 0.01)
+eq(cellByte(3), counter, "armed: nothing yet")
+now = now + 0.6
+eventFrame.scripts.OnUpdate(eventFrame, 0.01)
+eq(cellByte(3) % 16, 1, "armed: the cursor rested on the world, Inspect fires")
+-- Armed, then a tooltip appears: it fires at once.
+inspectButton.scripts.OnClick(inspectButton, "LeftButton")
+focus = {} -- over some other frame
+tipShown, tipText = true, "Giant Clam"
+eventFrame.scripts.OnUpdate(eventFrame, 0.01)
+eq(cellByte(81) * 65536 + cellByte(82) * 256 + cellByte(83), P.hoverHash("Giant Clam"), "armed: fires on a tooltip")
+tipShown, tipText, focus = false, nil, WorldFrame
+-- Armed and nothing pointed at: it gives up.
+inspectButton.scripts.OnClick(inspectButton, "LeftButton")
+focus = {}
+now = now + 9
+eventFrame.scripts.OnUpdate(eventFrame, 0.01)
+check(chat[#chat]:find("cancelled", 1, true) ~= nil, "armed inspect times out")
+focus = WorldFrame
+SlashCmdList.WOWLOREBOOK("buttons")
+eq(WoWLorebookDB.buttons, false, "buttons command hides them")
+SlashCmdList.WOWLOREBOOK("buttons")
+
 -- Auto Location on a subzone change.
 world.subzone = "The Pool of Ask'ar"
 eventFrame.scripts.OnEvent(eventFrame, "ZONE_CHANGED")
-eq(cellByte(3), 0x52, "auto location trigger: counter 5, mode 2")
+eq(cellByte(3) % 16, 2, "auto location trigger: mode 2")
 frames[#frames + 1] = "auto_loc " .. captureFrame()
 
 -- Events mode: moving around redraws nothing until an event or the heartbeat.

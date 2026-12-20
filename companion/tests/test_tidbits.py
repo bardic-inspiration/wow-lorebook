@@ -1,4 +1,5 @@
-"""Tidbits: public and local builds, game-text quotes, the picker and the prompts (docs/tidbits.md)."""
+"""Tidbits: public and local builds, game-text quotes, the picker, and narrations where the lore library
+hasn't reached yet (docs/tidbits.md)."""
 import json
 import subprocess
 import sys
@@ -7,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lorebook.context import ContextBuilder
+from lorebook.context import Narrator
 from lorebook.db import LoreDB, connect
 from lorebook.ingest import gametext, tidbits
 from lorebook.ingest.questie import ingest_entities, ingest_zones
@@ -309,51 +310,33 @@ def test_seen_list_persists_and_trims(tmp_path):
     assert SeenList(tmp_path / "bad.json").ids == []
 
 
-def test_tidbit_lines():
+def test_tidbit_plain():
     quote = Tidbit("x", "The bridge fell in the spring.", 2, "classic", "u", "Marshal Marris", True, "npc")
-    assert quote.line("character").startswith("Something you have said before")
-    assert quote.line("narrator").startswith('A deep cut, from Marshal Marris: "The bridge fell')
     assert quote.plain() == '"The bridge fell in the spring." (Marshal Marris)'
-    assert Tidbit("y", "Hearsay.", 3, "rpg", "u").line("narrator").startswith("A tale travellers tell")
-    assert Tidbit("z", "Ours.", 3, "classic", "u").line("narrator").startswith("A deep cut (work it into one")
+    assert Tidbit("z", "Ours.", 3, "classic", "u").plain() == "Ours."
 
 
-# ---- prompts ----------------------------------------------------------------------------------
-def test_location_prompt_weaves_in_one_tidbit(db_path):
-    db = _local_db(db_path, [tb("lake", "subzone", 69, "Travellers say the lake was dug by a giant.")])
+# ---- zones the lore library doesn't cover yet -------------------------------------------------
+BFD = GameState(counter=1, mode=Mode.LOCATION, instance_id=48, ui_map_id=221, subzone_hash=crc32("Moonshrine Ruins"),
+                flags=1)
+
+
+def test_location_outside_the_library_shows_one_tidbit(db_path):
+    db = _local_db(db_path, [tb("bfd-deep", "dungeon", 719, "Travellers say the temple sank in a single night.")])
     seen = SeenList(memory=5)
-    cb = ContextBuilder(db, seen=seen)
-    p = cb.location(LAKESHIRE)
-    text = p.messages[1]["content"]
-    assert "A tale travellers tell" in text and "dug by a giant" in text
-    assert p.tidbit_id == "lake" and "https://example.test/lake" in p.sources
-    assert len(p.facts) == 7  # one fact makes room for the tidbit
-    assert p.fallback.endswith("• Travellers say the lake was dug by a giant.")
-    assert cb.location(LAKESHIRE).cache_key == p.cache_key  # building a prompt does not mark it seen
-    seen.mark(p.tidbit_id)
-    again = cb.location(LAKESHIRE)
-    assert again.tidbit_id == "" and "travellers" not in again.messages[1]["content"].lower()
-    assert len(again.facts) == 8
+    n = Narrator(db, seen=seen)
+    out = n.location(BFD)
+    assert out.text == "Travellers say the temple sank in a single night." and out.shown == ["bfd-deep"]
+    assert "https://example.test/bfd-deep" in out.sources
+    assert n.location(BFD).shown == ["bfd-deep"]  # building a narration does not mark it seen
+    seen.mark("bfd-deep")
+    again = n.location(BFD)
+    assert again.shown == [] and again.text == "Ruins of a temple to Elune."  # the place's lore instead
 
 
-def test_npc_prompt_uses_the_npcs_own_tidbit(db_path):
+def test_npc_outside_the_library_uses_its_own_tidbit(db_path):
     db = _local_db(db_path, [
-        tb("marris-line", "npc", 382, "The orcs came down the summer the bridge fell.", kind="npc_line",
-           era="classic", obscurity=1, quote=1, context="Marshal Marris", license=BLIZZ),
-        tb("lake", "subzone", 69, "Travellers say the lake was dug by a giant.")])
-    seen = SeenList()
-    cb = ContextBuilder(db, seen=seen)
-    st = replace(LAKESHIRE, mode=Mode.NPC, npc_id=382)
-    first = cb.npc(st, "Any news?")
-    assert first.tidbit_id == "lake"  # highest obscurity first, across the NPC and the subzone
-    seen.mark("lake")
-    p = cb.npc(st, "Any news?")
-    text = p.messages[1]["content"]
-    assert p.tidbit_id == "marris-line"
-    assert 'Something you have said before (you may echo it, in a few words): "The orcs came down' in text
-    assert cb.location(LAKESHIRE).tidbit_id == ""  # the NPC's own line is not used for the place
-
-
-def test_prompts_without_a_tidbits_table_are_unchanged(db_path):
-    p = ContextBuilder(LoreDB(db_path)).location(LAKESHIRE)
-    assert p.tidbit_id == "" and len(p.facts) == 8
+        tb("raider-line", "npc", 500, "The gnolls steal more than they eat.", kind="npc_line", era="classic",
+           obscurity=1, quote=1, context="Gnoll Raider", license=BLIZZ)])
+    out = Narrator(db, seen=SeenList()).npc(replace(LAKESHIRE, mode=Mode.NPC, npc_id=500))
+    assert out.shown == ["raider-line"] and out.text == '"The gnolls steal more than they eat." (Gnoll Raider)'

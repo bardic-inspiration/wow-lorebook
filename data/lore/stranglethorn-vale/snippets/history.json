@@ -1,0 +1,265 @@
+{
+ "snippets": [
+  {
+   "id": "stv-empire-reach",
+   "about": "stv/gurubashi-empire",
+   "also": [
+    "stv/gurubashi"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "At its height the Gurubashi Empire ruled from this jungle all the way to the Echo Isles. It took its name from the strongest tribe of its day, the Gurubashi, who still hold Zul'Gurub.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gurubashi_Empire"
+   ]
+  },
+  {
+   "id": "stv-empire-raiders",
+   "about": "stv/gurubashi-empire",
+   "also": [
+    "stv/zandalar"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "The Gurubashi first won their empire far to the south-west, against the insect armies of the aqir. Big troll armies were cut to pieces, so the Zandalari taught them to split into small raiding bands that bled the enemy for years.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gurubashi_Empire"
+   ]
+  },
+  {
+   "id": "stv-empire-twin",
+   "about": "stv/gurubashi-empire",
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "When the night elves' empire spread, its rulers counted the Gurubashi and the Amani as the two greatest threats to their power. They called them the Twin Empires, and the trolls fought hard but could not stand against elven magic.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Gurubashi_Empire"
+   ]
+  },
+  {
+   "id": "stv-empire-last",
+   "about": "stv/gurubashi-empire",
+   "facets": [
+    "history",
+    "legend"
+   ],
+   "obscurity": 3,
+   "text": "The last Gurubashi emperor, Var'gazul, was planning a war from Zul'Gurub when the sea itself answered: Neptulon and his kraken wrecked the land west of the capital and sank the troll city of I'lalai.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-hakkar-civil-war",
+   "about": "stv/hakkar",
+   "also": [
+    "stv/zul-gurub",
+    "stv/zandalar",
+    "stv/troll-tribes"
+   ],
+   "facets": [
+    "history",
+    "belief"
+   ],
+   "obscurity": 2,
+   "text": "Some fifteen centuries before the Dark Portal, priests of the empire called up the avatar of Hakkar, a blood god. The Zandalari stormed Zul'Gurub and threw him down atop his own shrine, and the empire broke into the warring tribes you meet today.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-hakkar-atalai",
+   "about": "stv/hakkar",
+   "facets": [
+    "history"
+   ],
+   "obscurity": 2,
+   "text": "Hakkar's most zealous priests, the Atal'ai, slipped away into the jungle after his defeat and settled in the Swamp of Sorrows to the north, where they raised a hidden temple to him.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zul%27Gurub"
+   ]
+  },
+  {
+   "id": "stv-hakkar-only-here",
+   "about": "stv/hakkar",
+   "also": [
+    "stv/zul-gurub",
+    "stv/zandalar"
+   ],
+   "facets": [
+    "belief",
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "The Atal'ai learned that Hakkar could only take a body inside the old Gurubashi capital. That is why his followers keep coming back to Zul'Gurub, and why the Zandalar now ask outsiders for help.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Zul%27Gurub"
+   ]
+  },
+  {
+   "id": "stv-tides-bearer",
+   "about": "stv/stone-of-tides",
+   "facets": [
+    "legend"
+   ],
+   "obscurity": 3,
+   "text": "Troll legend says a blue stone washed up on this coast and was picked up by a wandering warrior. It let him raise the tides and call water spirits, and the emperor gave him a seat at court and a new name: Tidebearer.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-tides-curse",
+   "about": "stv/stone-of-tides",
+   "facets": [
+    "legend",
+    "hazard"
+   ],
+   "obscurity": 3,
+   "text": "The Stone of the Tides slowly makes its bearer fade from the world. The first Tidebearer kept the secret, walked back into the sea where he found it and was never seen again; generations later the stone washed up for the next one.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale",
+    "https://warcraft.wiki.gg/wiki/Stone_of_the_Tides"
+   ]
+  },
+  {
+   "id": "stv-old-wars-bleeding-hollow",
+   "about": "stv/old-wars",
+   "also": [
+    "stv/troll-tribes"
+   ],
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "In the First War, Kilrogg Deadeye's Bleeding Hollow clan marched into this jungle because it reminded them of Tanaan, their home on Draenor. The trolls fought them from the trees until Blackhand called the orcs back, tired of losing warriors for nothing.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-old-wars-debt",
+   "about": "stv/old-wars",
+   "facets": [
+    "history",
+    "trade"
+   ],
+   "obscurity": 3,
+   "text": "After the Second War, Stormwind spent so much pushing its soldiers out through Elwynn and into Stranglethorn that the debt crippled the kingdom.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-old-wars-tarthen",
+   "about": "stv/old-wars",
+   "facets": [
+    "legend"
+   ],
+   "obscurity": 3,
+   "text": "Somewhere in this jungle the renegade Guardian Aegwynn fought Tarthen of the Tirisgarde. He struck with the staff Ebonchill; she turned its frost back on him, and despite the heat he was still frozen solid when the Council found him.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-humans-burial",
+   "about": "stv/vale-humans",
+   "also": [
+    "stv/booty-bay"
+   ],
+   "facets": [
+    "belief"
+   ],
+   "obscurity": 3,
+   "text": "The humans of Stranglethorn take the weapons off their dead before burial, so no soul has to carry the thing that killed it forever. They are also honour-bound to repay anyone who saves their life.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-fever-cure",
+   "about": "stv/fever",
+   "also": [
+    "stv/mokk"
+   ],
+   "facets": [
+    "hazard",
+    "legend"
+   ],
+   "obscurity": 2,
+   "text": "Stranglethorn Fever brings crippling weakness and a chill that the heat can't touch. The only known cure is the heart of Mokk the Savage, a white gorilla few have ever seen.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Fever"
+   ]
+  },
+  {
+   "id": "stv-fever-antidotes",
+   "about": "stv",
+   "facets": [
+    "hazard"
+   ],
+   "obscurity": 1,
+   "text": "The vale is known for three things: its jungles, which few cross without antidotes for the wildlife and the diseases; its jungle trolls; and its pirates.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-peoples-crowd",
+   "about": "stv/peoples",
+   "also": [
+    "stv/troll-tribes",
+    "stv/venture-co",
+    "stv/mosh-ogg",
+    "stv/naga",
+    "stv/kurzen-expedition"
+   ],
+   "facets": [
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "The jungle is crowded with peoples who don't get along: rival troll tribes, goblin pirates and prospectors, ogres, naga, murlocs and a Stormwind expedition gone wrong.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Stranglethorn_Vale"
+   ]
+  },
+  {
+   "id": "stv-tribes-split",
+   "about": "stv/troll-tribes",
+   "also": [
+    "stv/bloodscalp",
+    "stv/skullsplitter"
+   ],
+   "facets": [
+    "history",
+    "faction"
+   ],
+   "obscurity": 1,
+   "text": "After Hakkar fell, the tribes carved up the jungle and turned on each other. The Bloodscalp and the Skullsplitters still fight anyone who sets foot on their ground, each other most of all.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe",
+    "https://warcraft.wiki.gg/wiki/Skullsplitter_tribe"
+   ]
+  },
+  {
+   "id": "stv-tribes-darkspear-gone",
+   "about": "stv/troll-tribes",
+   "facets": [
+    "history"
+   ],
+   "obscurity": 3,
+   "text": "The Darkspear were once a small tribe here, starved and raided for generations by fiercer neighbours until they were driven out to the islands. Both great tribes of the vale still hold them in contempt for joining the Horde.",
+   "sources": [
+    "https://warcraft.wiki.gg/wiki/Darkspear_tribe",
+    "https://warcraft.wiki.gg/wiki/Bloodscalp_tribe"
+   ]
+  }
+ ]
+}

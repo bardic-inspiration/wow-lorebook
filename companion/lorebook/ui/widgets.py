@@ -6,7 +6,7 @@ import time
 
 from PyQt6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
-from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QListWidget,
                              QListWidgetItem, QPlainTextEdit, QPushButton, QTextBrowser, QVBoxLayout, QWidget)
 
 from . import theme
@@ -650,35 +650,3 @@ class BioEditor(QDialog):
         self.saved.emit(self.edit.toPlainText())
         self.accept()
 
-
-class NpcPrompt(QDialog):
-    """Small always-on-top box: what do you say to <NPC>? Enter sends; empty text = just greet."""
-
-    said = pyqtSignal(str)
-
-    def __init__(self, npc_name: str):
-        super().__init__(None, Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.FramelessWindowHint)
-        self.setStyleSheet("QDialog { background: #efe0bc; border: 2px solid #6e4e26; border-radius: 8px; }"
-                           "QLabel { color: #2b1d0e; font-family: Georgia; font-size: 14px; }"
-                           "QLineEdit { background: #fbf3df; color: #2b1d0e; font-size: 14px; padding: 4px; }")
-        lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(f"Say to {npc_name} (Enter to speak, Esc to cancel):"))
-        self.line = QLineEdit()
-        self.line.returnPressed.connect(self._send)
-        lay.addWidget(self.line)
-        self.setFixedWidth(460)
-
-    def _send(self) -> None:
-        self.said.emit(self.line.text())
-        self.accept()
-
-    def open_centered(self) -> None:
-        screen = QApplication.primaryScreen()
-        if screen:
-            g = screen.availableGeometry()
-            self.adjustSize()
-            self.move(g.center().x() - self.width() // 2, int(g.top() + g.height() * 0.62))
-        self.show()
-        self.raise_()
-        self.activateWindow()
-        self.line.setFocus()

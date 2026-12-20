@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 class Endpoint:
     url: str
     model: str = "gemma-4-E4B-it"  # a label; llama-server answers with whatever model it loaded
-    max_tokens: int = 100  # ceiling per reply; narration prompts set their own budget (100) under it
+    max_tokens: int = 100  # ceiling per reply; the inspect query asks for 80 at most
     temperature: float = 0.7
     timeout: float = 120.0
 
@@ -49,13 +49,11 @@ class Config:
     # --mmproj, answers both text and vision from one server on :8080 (see D-25); they can be two.
     text: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8080"))
     vision: Endpoint = field(default_factory=lambda: Endpoint("http://127.0.0.1:8080"))
-    # Narration
-    fallback_seconds: float = 6.0  # show the picked facts as plain text if no reply has started by then (0 = off)
-    prewarm: bool = True  # narrate a new subzone in the background so /lore loc answers at once
-    cache_size: int = 64  # narrations kept in memory, keyed by their prompt
-    history_size: int = 10  # past narrations the recall hotkey steps back through
-    tidbit_memory: int = 20  # a tidbit shown in the last this-many narrations is not picked again
-    tidbits_seen_path: str = str(HOME / "tidbits_seen.json")  # "" keeps the seen list in memory only
+    # Narration (from the lore library; the model only answers the inspect query)
+    inspect_timeout: float = 10.0  # give up on the inspect query after this many seconds (0 = wait)
+    history_size: int = 10  # past narrations the journal keeps
+    tidbit_memory: int = 20  # a snippet or tidbit shown in the last this-many narrations is not picked again
+    tidbits_seen_path: str = str(HOME / "tidbits_seen.json")  # the seen list; "" keeps it in memory only
     # Overlay
     narrative_seconds: float = 30.0  # stays this long after the text ends, unless locked (0 = until dismissed)
     overlay_style: str = "dark"  # dark (tooltip-style panel) | parchment

@@ -17,6 +17,83 @@ added by the PR that acted on it. Newest first. How and when to add one:
 **Considered:** The alternatives, and why each lost. Omit if there were none.
 -->
 
+## D-42 — Buttons under the compass and key bindings replace the macros
+
+`2026-12-20` · PR (this change) · Accepted
+
+**Decision:** The addon draws three small buttons under the compass (at the top centre in strip
+style): Location, NPC and Inspect, with the game's own map, speech-bubble and spyglass icons and a
+tooltip each. Location and NPC fire at once. Inspect can't read the world while the cursor is on the
+button, so clicking it arms Inspect for 8 seconds: it fires on the first creature or object tooltip
+the cursor meets, or when the cursor rests on the world for a second; a right-click or a second click
+cancels. `Bindings.xml` adds key bindings for all three under Key Bindings > AddOns > WoW Lorebook;
+the Inspect key reads what is under the cursor at once. `/lore buttons` hides or shows them; the slash
+commands stay.
+
+**Why:** Reif (2026-12-19): "the macro setup is annoying, and I think buttons below the compass would
+be more convenient UX." Key bindings need no setup and keep Inspect a single press.
+
+**Considered:** Inspect firing on the next world click (an addon can't see clicks on the world);
+a countdown after the click (slower and blind to what the cursor lands on); buttons only, no
+bindings (Inspect would always take two steps).
+
+## D-41 — Protocol v2: what the cursor is on
+
+`2026-12-20` · PR (this change) · Accepted
+
+**Decision:** At an Inspect trigger the addon reads what the cursor is on: a creature under it
+(mouseover; players skipped) puts its NPC ID in the NPC field and its name's hash in a new 3-byte
+hover field; otherwise a world object's tooltip (`GameTooltip` owned by `UIParent`) puts its first
+line's hash there. The hash is the low 24 bits of the CRC-32. The frame stays 87 bytes: version 2
+carries 19 quest IDs instead of 20 and the hover hash at offset 81. The companion still decodes
+version 1 frames.
+
+**Why:** The rebuilt Inspect (D-40) needs to know what the player points at to give specific lore
+("point your cursor at a plant in Stranglethorn Vale"). Herbs, chests, signs and creatures all show a
+tooltip with their name, which the library can match exactly with no model call; only scenery needs
+the vision model.
+
+**Considered:** a bigger frame (more gems, a new compass layout and reader); a full 32-bit hash
+(needs a fourth byte the frame doesn't have); sending the name's text (far too long); keeping 20
+quest slots and dropping the cursor position (Inspect's crops need it). One quest slot is the
+cheapest loss: a full log is 20 quests, and the 20th only loses its "close by" hint.
+
+## D-40 — Lore comes from a written library; the model only answers the inspect query
+
+`2026-12-20` · PR (this change) · Accepted
+
+**Decision:** Location, NPC and Inspect show snippets written ahead of time, two or three sentences
+each, filed against entities (places, creature families, plants, objects, people, groups, topics) in a
+tree with links, tagged with facets (biology, history, legend, belief, faction, trade, ...) and an
+obscurity. A deterministic resolver walks from the most specific snippets out (the entity, what names
+it, what is linked to it, broader entities, things of the same kind here, the place) and takes the
+first not shown lately. The local model writes no lore: when Inspect points at something the library
+can't name from the game (D-41), it answers a JSON object held to a schema through llama-server's
+`response_format` (one of the entities that could be here, or the kind of thing, the facets, a few
+words on what it is), and the resolver does the rest. Location and NPC never call it. The library
+lives in `data/lore/<zone>/`; Stranglethorn Vale is the pilot (109 entities, 163 snippets). Zones
+without a library show their deepest tidbit or fact-card lines. The prompt templates, the narration
+cache and pre-warm, the fallback timer, the bio in prompts and NPC chat (a typed line answered in
+character) are gone; `fallback_seconds`, `prewarm` and `cache_size` leave the config and
+`inspect_timeout` (10 s) joins it. Docs: `docs/lore-library.md`.
+
+**Why:** Reif (2026-12-19) found the blurbs still generic summaries that the Vocalize addon already
+covers, "not really taking advantage of what a local LLM has to offer versus a library of static
+text", and performance rough; he asked whether a big database of assembled content, with the model
+only bridging messy input to it through a structured schema, would lighten the model's load. On
+2026-12-20: "Rebuild it. Let's make sure there's enough detail in that schema to get interesting
+lore... It can't just be a generic zone,subject plus a random message from a bucket. Otherwise every
+inspect in STV will give you the same shit. The flip side of this mode is we're going to have to
+generate a lot of lore snippets and file them intelligently." Entity-level keys, facets, links and a
+ladder of fallbacks make different things in one spot give different lore, and the seen list makes
+a second look give something new. Written snippets can be checked against their sources; generated
+prose couldn't.
+
+**Considered:** keeping the model as the writer with better facts (the generic tone and the latency
+stay); zone and subject buckets with a random pick (exactly what Reif ruled out); letting the model
+pick snippet IDs directly (a long list per query, slower, and no better than the resolver once it
+knows the entity); a free-text answer from the model (a schema-held answer can't wander or invent).
+
 ## D-39 — The signal is a compass, redrawn on events
 
 `2026-12-18` · direct to main · Accepted (prototype; Reif to choose)

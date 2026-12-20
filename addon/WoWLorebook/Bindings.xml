@@ -1,0 +1,6 @@
+<!-- Key bindings: Key Bindings > AddOns > WoW Lorebook. The game loads this file on its own. -->
+<Bindings>
+    <Binding name="WOWLOREBOOK_INSPECT" header="WOWLOREBOOK" category="ADDONS">WoWLorebook_Inspect()</Binding>
+    <Binding name="WOWLOREBOOK_LOCATION" category="ADDONS">WoWLorebook_Location()</Binding>
+    <Binding name="WOWLOREBOOK_NPC" category="ADDONS">WoWLorebook_Npc()</Binding>
+</Bindings>

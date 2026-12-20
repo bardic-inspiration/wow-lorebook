@@ -234,6 +234,16 @@ class LoreDB:
     def npc(self, npc_id: int) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM npcs WHERE npc_id=?", (npc_id,)).fetchone()
 
+    def hover_name(self, crc24: int) -> str:
+        """The NPC or object name a hovered-name hash stands for ('' if unknown or ambiguous)."""
+        if not crc24:
+            return ""
+        try:
+            rows = self.conn.execute("SELECT DISTINCT name FROM hover_names WHERE crc24=?", (crc24,)).fetchall()
+        except sqlite3.OperationalError:
+            return ""
+        return rows[0][0] if len(rows) == 1 else ""
+
     def quests_near(self, quest_ids: Iterable[int], area_id: int, x: float, y: float,
                     radius: float = 6.0) -> list[tuple[sqlite3.Row, str, float]]:
         """Active quests with a start, end or objective point within `radius` map-% of (x, y) in `area_id`.
@@ -258,7 +268,8 @@ class LoreDB:
 
     def stats(self) -> dict:
         out = {}
-        for t in ("zones", "lore_entries", "fact_cards", "tidbits", "quests", "npcs", "items", "objects"):
+        for t in ("zones", "lore_entries", "fact_cards", "tidbits", "lib_entities", "lib_snippets", "quests", "npcs",
+                  "items", "objects"):
             try:
                 out[t] = self.conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
             except sqlite3.OperationalError:

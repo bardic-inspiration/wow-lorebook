@@ -143,29 +143,19 @@ longer backs that entity's lore.
 
 ## Narration
 
-Each narration stays two or three sentences. The picker
-([`lorebook/tidbitpick.py`](../companion/lorebook/tidbitpick.py)) adds **one** tidbit, at most, to
-the Location and NPC prompts (Inspect has none), in place of one fact:
+Since the lore library (D-40, [`lore-library.md`](lore-library.md)), tidbits show only in zones the
+library doesn't cover yet, as the narration itself, with no model. The picker
+([`lorebook/tidbitpick.py`](../companion/lorebook/tidbitpick.py)) chooses **one**:
 
-1. Collect tidbits for the NPC and the subzone (NPC chat), or the subzone and the zone or dungeon
-   (Location).
-2. Drop `later` tidbits, and any whose `source_quest_id` is in the player's active quest list
-   (the strip sends 20), since the player can read that text now.
-3. Drop tidbits shown in the last `tidbit_memory` narrations (default 20), kept in a small seen
-   list on disk (`tidbits_seen_path`).
+1. Collect tidbits for the NPC and the subzone (NPC), or the subzone and the zone or dungeon
+   (Location and Inspect).
+2. Drop `later` tidbits, and any whose `source_quest_id` is in the player's active quests (the
+   signal sends 19), since the player can read that text now.
+3. Drop tidbits shown in the last `tidbit_memory` narrations (default 20), kept in the seen list on
+   disk (`tidbits_seen_path`) that library snippets share.
 4. Pick the highest obscurity left; break ties by the one seen least recently, then the most
    specific (NPC, then subzone, then zone), then by ID, so the choice stays deterministic.
-5. If none is left, narrate from the fact card alone.
+5. If none is left, show the fact card's first lines.
 
-A tidbit counts as seen only when its narration is shown (or its plain-text fallback), not when the
-prompt is built, so a prewarmed narration and the request that follows pick the same one and the
-cache still matches. Its source URL joins the narration's sources, and the fallback text lists it.
-
-The prompt tells the model how to use it:
-
-- our words: "A deep cut (work it into one sentence; you may reword it but add nothing)";
-- RPG: "A tale travellers tell (work it in as hearsay…)";
-- a quote, narrated: "A deep cut, from the book "…": "…" (retell it in a few words of your own;
-  add nothing)";
-- a quote, in NPC chat when the NPC said it: "Something you have said before (you may echo it, in
-  a few words)".
+A tidbit counts as seen only when its narration is shown. A quote shows in quotation marks with who
+said it or where it is written; its source URL joins the narration's sources.

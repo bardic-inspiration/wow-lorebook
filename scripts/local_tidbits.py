@@ -6,7 +6,7 @@
 
 Takes a public database (the release asset, or one from scripts/build_db.py) and adds what public
 builds leave out, from the pinned cmangos/classic-db dump: tidbits quoted from quest completion
-text, books, letters and NPC gossip; the quest log's objective text; NPC speech for NPC chat. Also
+text, books, letters and NPC gossip; the quest log's objective text; NPC speech. Also
 adds the hand-written tidbits drawn from game text in data/local/tidbits.json, if you have it. The
 dump (13 MB) is downloaded once into .sources/classic-db/ and checked against its SHA-256. The
 result is marked as a local build: keep it to yourself, don't publish it. See docs/tidbits.md.
